@@ -19,6 +19,8 @@ def signals(fields):
             yield "rpm"
         elif name in {"bootmod3mapslot", "bm3mapslot", "mapslot"}:
             yield "slot"
+        elif name in {"gear", "currentgear", "gearactual"}:
+            yield "gear"
         elif name in {"accelpedal", "acceleratorpedalposition", "pedal"}:
             yield "pedal"
         elif name in {"ignitiontimingcorrtotal", "ignitiontimingcorrtotaldeg"}:
