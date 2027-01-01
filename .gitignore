@@ -22,3 +22,10 @@ reports/
 __pycache__/
 .venv/
 .DS_Store
+# Private workflow inputs and browser state
+*.bm3.txt
+*.bm3.json
+.playwright/
+playwright/.auth/
+storage_state*.json
+storageState*.json

@@ -14,6 +14,10 @@ Start with the [manufacturer sources and BMW bulletin checks](docs/sources.md). 
 - [bootmod3-mcp review](docs/bootmod3-mcp-review.md) covers account access, slot comparisons and log sampling.
 - [Independent audit](docs/audit.md) defines the evidence needed to close a finding.
 
+## Scripted BM3 workflow
+
+Use the [offline review commands](tools/README.md#bm3-workflow) for sign-in status, technical details, proposed gear reductions and readback comparisons. Live login, account reads and cloud writes remain unimplemented. Flashing belongs exclusively to the owner.
+
 ## Work from a phone
 
 The driver only needs the BM3 app and a way to send a file privately to the analyst. The analyst runs the tools in a separate workspace. No laptop at the car, BM3 credentials or remote access to the vehicle are needed for this review.
