@@ -1,0 +1,23 @@
+# Soukromé vstupy a výstupy patří mimo pracovní strom.
+private/
+raw/
+local/
+reports/
+*.[cC][sS][vV]
+*.[bB][iI][nN]
+*.[bB][mM]3
+*.log
+*.zip
+*.pdf
+*.jpg
+*.jpeg
+*.png
+*.heic
+*.mp4
+*.mov
+.env*
+*.key
+*.pem
+__pycache__/
+.venv/
+.DS_Store
