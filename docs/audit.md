@@ -1,31 +1,31 @@
-# Nezávislá kontrola
+# Independent review
 
-Stav k 1. 1. 2027 — první externí audit čeká na zadání. Codex spravuje obsah a připravuje opravy. Claude má později provést nezávislou kontrolu. Auditorovi se automaticky neposílají žádná data.
+As of 2027-01-01, the first external audit is pending. Codex maintains the repository and prepares fixes. Claude is the intended independent reviewer. No data is sent to a reviewer automatically.
 
-## Reprodukce
+## Reproduce the result
 
-1. Zaznamenat přesný commit pomocí `git rev-parse HEAD`. Vymezit otázku podle [metodiky](diagnostika.md).
-2. Uvést, jaké podklady jsou skutečně dostupné. Zvlášť označit soukromé originály, které auditor neviděl.
-3. Přepočítat tvrzení z dostupných vstupů a spustit `python3 -m unittest discover -s tests -v`. Pro každý závěr popsat důkazy i omezení. Syntetický test ověřuje chování programu.
-4. U každého nálezu uvést konkrétní místo, dopad a postup nezávislého ověření. Po opravě zopakovat kontrolu na novém commitu. Nevydávat neověřitelný údaj za potvrzený.
+1. Record the exact commit with `git rev-parse HEAD`. Pick one question from the [analysis plan](plan.md).
+2. List the evidence actually available. Identify any private originals the reviewer could not inspect.
+3. Recalculate claims from available inputs and run `python3 -m unittest discover -s tests -v`. State the evidence and limitations for each conclusion. Synthetic tests establish software behavior only.
+4. Give each finding a precise location, impact and reproduction procedure. Repeat the check on the fix commit. Keep unverifiable claims open.
 
-## První kontrolní otázky
+## Initial checks
 
-- Souhlasí přiřazení grafů D1 a D2 s [technickým profilem](podklady.md)? Zůstává slot 3 bez měření na brzdě?
-- Rozlišuje [plán](plan.md) preferovaný slot 3 od požadovaného ještě plynulejšího projevu?
-- Zůstávají hlášené redukce podle převodu oddělené od měřeného momentu a nastavení jednotlivých slotů?
-- Lze testy zopakovat bez soukromých souborů a síťového připojení?
-- Je rozlišena hlavička CSV, přítomnost použitelných vzorků a skutečný diagnostický závěr?
-- Dokáže nástroj odlišit souhrnnou korekci od jednotlivých válců a nezaměnit běžný předstih za korekci?
-- Neobsahuje veřejný diff původní data, soukromé odkazy nebo identifikátory?
+- Does the [baseline](baseline.md) reflect the owner's correction of D1 and D2? Is the current slot 3 still recorded as unmeasured?
+- Does the plan preserve the goal of a smoother midrange than the preferred current slot 3?
+- Are gear reductions distinct from measured torque and from slot-specific settings?
+- Can the tests run without private files or network access?
+- Are header recognition, sample quality and diagnostic conclusions assessed separately?
+- Does the parser distinguish total correction, per-cylinder corrections and ordinary ignition angles?
+- Is the public diff free of original data, private links and identifiers?
 
-## Šablona nálezu
+## Finding template
 
-| Pole | Obsah |
+| Field | Content |
 |---|---|
-| ID a rozsah | A001, oblast, kontrolovaný SHA, soubor a oddíl |
-| Tvrzení | Jedno ověřitelné tvrzení |
-| Důkaz | Zdroj, postup reprodukce, očekávaný a skutečný výsledek |
-| Dopad | Co by se změnilo v závěru nebo rozhodnutí |
-| Verdikt | Potvrzeno / rozpor / nelze ověřit |
-| Vypořádání | Odpověď správce, případný opravný SHA a výsledek opakované kontroly |
+| ID and scope | A001, topic, reviewed SHA, file and section |
+| Claim | One testable statement |
+| Evidence | Source, reproduction steps, expected and actual results |
+| Impact | What conclusion or decision would change |
+| Verdict | Confirmed / contradicted / insufficient evidence |
+| Resolution | Maintainer response, fix SHA if applicable and retest result |

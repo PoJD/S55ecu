@@ -1,4 +1,4 @@
-# Soukromé vstupy a výstupy patří mimo pracovní strom.
+# Keep private inputs and outputs outside the working tree.
 private/
 raw/
 local/

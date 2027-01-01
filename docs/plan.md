@@ -1,54 +1,64 @@
-# Plán analýzy S55
+# S55 analysis plan
 
-Každá položka má vlastní důkazní požadavky. Žádná zatím není uzavřena. Výchozí údaje a zdroje D1, D2, B1 a V1 jsou v [podkladech](podklady.md).
+All questions remain open. See the [baseline](baseline.md) for sources D1, D2, B1 and V1. The first step is an offline review. Preserve the existing three-slot calibration and its settings.
 
-## S00 · Průběh momentu a trakce
+## Proposed four-slot layout
 
-**Zadání majitele** — Slot 3 baví majitele víc než slot 1, ale i slot 3 ve středu příliš kope. Cílem je mírnější nástup než u slotu 3, jemná odezva na pohyb pedálu a plynulý růst výkonu ve vyšších otáčkách. Maximální dálniční výkon slotu 1 lze oželet. Číselný cíl v Nm ani kW zatím není stanoven.
+These are working roles for a **separate project**. Slot numbers here do not refer to the current tune. Start with one road calibration and leave the other slots inactive until their purpose and behavior can be verified.
 
-Majitel popisuje ztrátu trakce i na trojku a horší rozjezd oproti sérii. Pro konkrétní události zatím neznáme aktivní slot, stav pneumatik ani zásahy stabilizace. Prudký nástup momentu a občasné škubání při lehkém plynu (S03) sledujeme samostatně.
+| Proposed slot | Role | What would justify enabling it |
+|---|---|---|
+| 1 | Road | A progressive, predictable response with a milder midrange than the existing slot 3. This is the first candidate. |
+| 2 | Low grip | A distinct, repeatable reduction in response, if the relevant controls are switchable. This cannot replace stability control. |
+| 3 | High revs | A reason to hold a gear without the current midrange surge. Keep only if data supports a useful difference from Road without chasing boost at high rpm. |
+| 4 | Reserve | Leave unused until there is a specific comparison to make. Any additional calibration needs its own review. |
 
-| Otázka | Co ověřit v již existujících datech |
+BM3 documents a matching CustomROM base and a subset of switchable tables. The precise list depends on the software. A slot with factory values in those tables still shares common settings. It is not a factory restore or rollback mechanism. Keep the original tune and stock reference separately.
+
+## S00 · Torque delivery and traction
+
+The driver prefers the existing third slot to the first, yet still reports an abrupt midrange hit. Success means finer accelerator control and a progressive pull as rpm rises. Peak highway output is optional. No fixed Nm or kW target has been selected.
+
+The owner reports wheelspin even in third and worse launches than stock. Slot, tire condition and stability-control intervention at the time are unknown. Treat the midrange surge separately from the occasional light-throttle jerk in S03.
+
+| Question | Evidence to examine |
 |---|---|
-| Je omezení podle převodu stejné ve všech slotech? | Přiřazení hlášených 30 % na jedničku a 10 % na dvojku ke slotům a revizi. Vyšší převody zůstávají neznámé. |
-| Kdy se dostaví kopanec? | U slotu 3 porovnat při stejném převodu a režimu pedál, otáčky, požadovaný a modelovaný moment, plnění a případné zásahy regulace. |
-| Skáče požadavek řidiče, nebo až odezva motoru? | Oddělit změnu požadavku při malém pohybu pedálu od rychlého růstu plnění při plynulém požadavku. Zohlednit časové rozlišení. |
-| Je doložena ztráta trakce? | Podle dostupnosti porovnat rychlosti kol a stav DSC. Při chybějících kanálech ponechat jako pozorování řidiče. |
+| Which gears and slots use reductions? | Match reported reductions of 30% in first and 10% in second to the actual slot and revision. Higher gears remain unknown. |
+| When does the surge occur? | Compare matched gear and drive mode in the existing third slot. Align pedal, rpm, requested torque, modeled torque, boost and interventions. |
+| Does the request jump first? | Distinguish a steep response to a small pedal change from rapid boost rise under a smooth request. Account for sample rate. |
+| Is wheelspin documented? | Check wheel speeds and DSC activity if available. Otherwise retain it as a driver observation. |
 
-Výchozí referencí pro porovnání je slot 3. Jeho průběh nelze odvodit z grafu D2. Hodnocení změny musí zahrnout i přímou zpětnou vazbu řidiče. Samotné snížení špičky výkonu ani úprava prvních dvou převodů úspěch nedokládá.
+Use the current slot 3 as the comparison point. D2 cannot establish its curve. Include driver feedback when assessing a change. Reducing the headline power or changing only the first two gears does not establish success.
 
-## S01 · Obě turbodmychadla
+## S01 · Turbocharger condition
 
-Podle upřesnění V1 je jediným podnětem subjektivně hlasitější pískání. Mechanik vůli neposuzoval. Zvuk sám neprokazuje opotřebení ani bezvadný stav. Při další kontrole má smysl rozlišit běžný zvuk upraveného sání, netěsnost spoje a případný problém turba. Zaznamenat změnu zvuku v čase, případnou spotřebu oleje, kouř či ztrátu výkonu. Při zhoršení řešit servis před dalším zatěžováním. O případné výměně rozhodovat podle nálezu. Konzervativnější mapa mechanickou závadu neodstraní.
+V1 describes a sound assessment only. The next inspection should distinguish intake noise, a leak and a potential turbo issue. Record changes in noise, oil use, smoke or power. Escalate worsening symptoms for mechanical inspection before further load testing. A softer map cannot correct a mechanical fault.
 
-Práci s historickými logy lze zahájit hned. Ani dosažení cílového tlaku v minulosti, ani používání slabšího slotu nepotvrzuje dnešní mechanický stav. Obecný [diagnostický přehled Garrett](https://www.garrettmotion.com/turbo-replacement/turbo-diagnostics/turbocharger-system-diagnostics-guide/) nenahrazuje servisní specifikaci konkrétních turbodmychadel.
+Historical boost tracking and selection of a lower-output slot cannot establish current bearing condition. See the [Garrett diagnostic guide](https://www.garrettmotion.com/turbo-replacement/turbo-diagnostics/turbocharger-system-diagnostics-guide/) for general background. Component-specific limits require the applicable service data.
 
-## S02 · Historické záznamy spalování a regulace
+## S02 · Combustion, fuel and boost
 
-Začít posledním dostupným exportem z ladění a případným pozdějším exportem po montáži Eventuri. Nejprve ověřit, zda vůbec zachycují srovnatelný provoz. K záznamu přiřadit anonymní ID, slot, revizi, palivo, hardware, režim motoru a známé okolní podmínky. Neznámé položky výslovně označit.
+Compare the last available tuning log and any later recording with the Eventuri intake. First establish which operating conditions overlap. Record an anonymous log ID, slot, revision, fuel, hardware, drive mode and known ambient conditions. Mark missing information as unknown.
 
-| Otázka | Co porovnat ve stejném časovém úseku |
-|---|---|
-| Lze data použít? | Jednotky, časovou osu, mezery, opakované vzorky, chybějící a konstantní kanály |
-| Co hlásí regulace klepání? | Korekce válců 1–6, skutečný a cílový předstih, případný příznak detekce, otáčky, zatížení a teplotu nasávaného vzduchu |
-| Sleduje směs požadavek? | Cílovou a skutečnou lambdu pro obě banky, korekce směsi a tlak paliva proti cíli |
-| Jak pracuje regulace plnění? | Tlak proti cíli při stejné tlakové referenci a ve stejném místě, WGDC, klapku a omezovače momentu |
+Follow the [log review guide](log-review.md). For each event, capture its time range, magnitude, duration, cylinders and recurrence. Separate gear shifts and pedal transitions. Check whether the logged channels support the proposed interpretation. Protection settings remain unverified without a calibration review.
 
-K jednotlivým událostem uvést čas v záznamu, rozsah, trvání, zasažené válce a opakovatelnost. Zvlášť hodnotit změny plynu a řazení. Chybějící kanál nelze nahradit nulou. Korekce sama nepotvrzuje detonaci a čistý úsek nevylučuje klepání mimo něj. Bez přístupu ke kalibraci zůstává nastavení ochran neověřené.
+## S03 · Light-throttle jerk
 
-## S03 · Škubání na lehkém plynu
+Distinguish a single jolt during torque reversal from oscillation under steady pedal input. Establish whether symptoms began before or after the clutch and intake changes. Align pedal, gear, rpm, requested and modeled clutch torque, limiter state, injection and ignition. Compare against a symptom-free interval under similar conditions. Consider engine controls, driveline damping and mechanical play.
 
-Rozlišit jednorázový ráz při změně směru momentu od opakované oscilace při stálé poloze pedálu. Určit, kdy potíže začaly vůči výměně spojky a sání. U zachycené události sladit polohu pedálu, převod, otáčky, požadovaný a modelovaný moment na spojce, stav omezení, vstřikování a zapalování. Porovnat se stejným režimem bez příznaku. Prověřovat jak řízení motoru, tak tlumení a vůle pohonu. Modelovaný moment není samostatné měření na hřídeli.
+## S04 · Sport displays in the current third slot
 
-## S04 · Sportovní displeje ve slotu 3
+Check whether the gauge scale, needle travel or both change. Confirm units, torque display and active slot. Use simultaneous torque and rpm for an internal consistency check as described in the log review guide. Do not change torque modeling solely to move the gauge.
 
-Zjistit, zda se mění rozsah stupnice, výchylka ukazatele nebo obojí. Zkontrolovat jednotky, údaj Nm a potvrzení aktivního slotu. Pro souběžné hodnoty ze stejného místa v pohonu lze ověřit vnitřní konzistenci vztahem P [kW] ≈ M [Nm] × n [ot/min] / 9549. Nekombinovat maxima z různých otáček. Výsledek neověří skutečný výkon motoru. Kvůli údaji na displeji neměnit model momentu bez doložení příčiny.
+## S05 · Read-only intake before any calibration work
 
-## S05 · Historie oprav a přístup ke kalibraci
+1. Record the current DME software and calibration identifiers from **View Software IDs**. Redact VIN, account and license details.
+2. Check **My Maps → Stock Tune** and the available editor actions. Confirm whether the account can open the matching CustomROM base. Document switchable tables separately from shared ones. Access to an OEM base and access to a tuner-created map are separate questions.
+3. Preserve the current tune, record each slot's settings and retain its configuration export privately. An encrypted BM3 backup, an OEM virtual read BIN and a configuration export serve different purposes. None alone establishes the active custom calibration.
+4. Identify a log explicitly tied to the current slot 3. Check for light throttle and transitions before interpreting the surge. Do not infer the slot from the gear.
+5. Check the crank hub service report, timing verification and available fault records. Review the first candidate with an experienced S55 calibrator and validate under controlled conditions before considering further variants.
 
-Doplnit zprávu o opravě crank hubu, případné kontroly časování a dostupné diagnostické závady. Odděleně ověřit oprávnění editoru pro vlastní sériový základ a pro mapu tunera. Do té doby zůstává volba mezi revizí a novou mapou otevřená.
+### Platform references
 
-## Technické zdroje
-
-- [BM3 CustomROM a kanály S55](https://bootmod3.atlassian.net/wiki/spaces/BCS/pages/1962475521) uvádí mimo jiné korekce po válcích a moment na spojce. Dostupnost ověřit v konkrétním exportu.
-- [Dokumentace BM3](https://bootmod3.atlassian.net/wiki/spaces/BCS/pages/2929819651) popisuje Datalogs, Map Configuration, Map Editor a Tuner Setup. Chování starší mapy vyžaduje samostatné ověření.
+- [BM3 CustomROM tuning for S55 and other engines](https://bootmod3.atlassian.net/wiki/spaces/BCS/pages/1969520645) describes map switching and shared settings in the documented version.
+- [BM3 user manual](https://bootmod3.atlassian.net/wiki/spaces/BCS/pages/2929819651) covers software IDs, configuration, exports, the map editor and tuner setup.

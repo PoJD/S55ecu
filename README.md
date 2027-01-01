@@ -1,30 +1,27 @@
 # S55ecu
 
-Otevřené nástroje pro kontrolu exportů bootmod3 a reprodukovatelnou analýzu dat motoru BMW S55. První verze pracuje offline s hlavičkou CSV a nepotřebuje připojení k vozidlu ani účet BM3.
+Offline analysis of bootmod3 logs for a BMW M2 Competition (F87, S55, six-speed manual). The driver prefers the current third map slot, but even that slot delivers too much torque too abruptly in the midrange. The goal is finer control on country roads and a progressive pull toward the top of the rev range. Retaining the highest peak output is optional.
 
-## BMW M2 Competition · cíl projektu
+**Current status.** The car has a three-slot calibration. The [four-slot proposal](docs/plan.md) starts with one candidate for review. The repository contains no flashable tune. The exact DME software, editor access and available switchable tables still need verification.
 
-Majitel preferuje slot 3 před slotem 1, ale **i ve slotu 3 nastupuje moment ve středních otáčkách příliš prudce**. Cílem je plynulejší a lépe dávkovatelný zátah na okreskách a chuť vytáčet motor. Zachování špičkového výkonu slotu 1 není podmínkou.
+## Read the evidence
 
-- [Technický profil a měření](docs/podklady.md) zachycují současné nastavení, historii vozu, opravené přiřazení grafů a míru jistoty údajů.
-- [Plán analýzy](docs/plan.md) rozlišuje prudký nástup momentu, škubání na lehkém plynu a chybu zobrazení. Prvním krokem je prověřit dostupné historické logy.
-- [Pravidla nezávislé kontroly](docs/audit.md) určují, co musí být doloženo před uzavřením nálezu.
+- [Vehicle and dyno baseline](docs/baseline.md) distinguishes owner observations, application settings and measured peaks.
+- [Analysis plan](docs/plan.md) tracks drivability, ignition, fuel, boost and display questions separately.
+- [Log review](docs/log-review.md) explains what the channels can establish.
+- [Independent audit](docs/audit.md) defines the evidence needed to close a finding.
 
-## Rychlý start
+## Check a CSV locally
 
-Ze složky projektu s Pythonem 3.10 nebo novějším spusť:
+Run from the repository root with Python 3.10 or later. No third-party packages, BM3 credentials or vehicle connection are needed.
 
 ```sh
 python3 -m unittest discover -s tests -v
-python3 tools/bm3_headers.py /cesta/mimo/repozitar/export.csv
+python3 tools/bm3_headers.py /path/outside/repository/export.csv
 ```
 
-[Kontrola hlavičky](tools/README.md) vypíše souhrn rozpoznaných sloupců v JSON. Prázdný seznam nerozpoznaných válců znamená pouze to, že pro každý válec existuje odpovídající název sloupce. Nástroj neposuzuje vzorky ani bezpečnost kalibrace.
+The [header inventory](tools/README.md) reports selected channel names as normalized counts. It does not evaluate samples, diagnose knock or certify a calibration.
 
-## Postup práce
+## Contributions
 
-1. [Posoudit použitelnost dat](docs/diagnostika.md) podle otázky, kterou má analýza zodpovědět.
-2. Ověřit interpretaci na malém syntetickém příkladu a doplnit regresní test.
-3. [Nezávisle zkontrolovat změnu](docs/audit.md) nad konkrétním commitem.
-
-Veřejná část obsahuje také schválený technický souhrn. Originály logů, snímky, mapy, identifikátory vozu, soukromé odkazy a servisní protokoly patří mimo Git. Před zveřejněním zkontroluj celý diff. Soubor `.gitignore` je pouze pojistka.
+Write documentation, code comments, user-facing messages and commit summaries in English. Keep original logs, images, calibration files, vehicle identifiers, private links and service records outside Git. Only publish approved summaries. Review the full diff before pushing. The ignore file cannot prevent every disclosure.

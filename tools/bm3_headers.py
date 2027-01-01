@@ -66,7 +66,7 @@ def main():
         with args.csv_file.open(encoding="utf-8-sig", newline="") as stream:
             result = inventory(stream)
     except (OSError, ValueError, csv.Error):
-        print("CSV nelze přečíst nebo rozpoznat hlavičku.", file=sys.stderr)
+        print("Cannot read CSV or recognize its header.", file=sys.stderr)
         return 2
     print(json.dumps(result, indent=2, sort_keys=True))
     return 0
