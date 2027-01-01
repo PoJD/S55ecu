@@ -31,6 +31,14 @@ The phone app in this case exposes configuration controls and declines to open t
 
 See the [BM3 manual](https://bootmod3.atlassian.net/wiki/spaces/BCS/pages/2929819651), sections 7, 9.1, 12.15–12.16 and 12.19, and the [review plan](docs/plan.md).
 
+## Set up the cloud workspace (analyst)
+
+On Linux with Python 3.12 and `venv`, run `./tools/setup_cloud.sh` from the repository root. It creates or reuses `.venv`, installs the pinned Python packages and matching Playwright Chromium, checks numerical integration and plot rendering, then runs the unit suite and offline browser test. Use `.venv/bin/python` for subsequent commands.
+
+Downloads need network access. On a supported Debian or Ubuntu host missing browser libraries, use `./tools/setup_cloud.sh --with-deps` with permission to install system packages. See [Playwright's browser installation guide](https://playwright.dev/python/docs/browsers#install-system-dependencies). A restricted shell may also block Chromium process startup. Run the test in an approved environment that permits browser processes.
+
+To repeat just the browser check, run `PYTHONPATH=. .venv/bin/python tests/playwright_offline.py`. It uses synthetic HTML without contacting BM3. Re-run setup in a new workspace if the virtual environment or browser cache is missing.
+
 ## Check a CSV locally (analyst)
 
 Run from the repository root with Python 3.10 or later. No third-party packages, BM3 credentials or vehicle connection are needed.
