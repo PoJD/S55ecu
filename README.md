@@ -11,7 +11,20 @@ Offline analysis of bootmod3 logs for a BMW M2 Competition (F87, S55, six-speed 
 - [Log review](docs/log-review.md) explains what the channels can establish.
 - [Independent audit](docs/audit.md) defines the evidence needed to close a finding.
 
-## Check a CSV locally
+## Work from a phone
+
+The driver only needs the BM3 app and a way to send a file privately to the analyst. The analyst runs the tools in a separate workspace. No laptop at the car, BM3 credentials or remote access to the vehicle are needed for this review.
+
+1. **Start with the configuration.** In BM3, open the existing three-slot map, then the configuration summary, then **Export configuration**. Save the original in Files and attach it privately. Leave the map unchanged. If export is unavailable or unreadable, send cropped views of General and Slot 3 with account and vehicle identifiers hidden.
+2. **Check the scope.** The analyst records which settings the export actually contains, separating shared settings from per-slot overrides. Check pedal sensitivity and gear reductions, including third gear. Mark missing values unknown. A settings export cannot establish the shape of the torque curve, ignition tables or knock protection.
+3. **Choose an existing recording.** In Datalogs, use **Download CSV** if available. Prefer a recording after the intake change with a known active slot. Include the drive mode, gear and approximate time of any jerk if known. A useful note might read “slot 3, Sport, second gear, slight jerk near 00:18 after lifting.” Record unknowns explicitly. No new full-load run is needed.
+4. **Review privately.** Check channel coverage and timing before interpreting samples. Compare the reported event with a similar smooth interval. Keep the low-load jerk, midrange torque rise and display discrepancy as separate findings. Return a short report stating what the data shows, what is missing and which question to resolve next.
+
+The phone app in this case exposes configuration controls and declines to open the full editor. If a change requires calibration tables, prepare a revision brief for a qualified BM3 tuner. Request one separate Road candidate first, retaining the existing map. Ask which tables are shared across slots and which changes can be verified in logs. Keep the original tune and all raw data private.
+
+See the [BM3 manual](https://bootmod3.atlassian.net/wiki/spaces/BCS/pages/2929819651), sections 7, 9.1, 12.15–12.16 and 12.19, and the [review plan](docs/plan.md).
+
+## Check a CSV locally (analyst)
 
 Run from the repository root with Python 3.10 or later. No third-party packages, BM3 credentials or vehicle connection are needed.
 
