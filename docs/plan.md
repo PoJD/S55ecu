@@ -1,64 +1,67 @@
-# S55 analysis plan
+# Plan
 
-All questions remain open. See the [baseline](baseline.md) for sources D1, D2, B1 and V1. The first step is an offline review. Preserve the existing three-slot calibration and its settings.
+Status 2027-01-01. Evidence is in the [baseline](baseline.md), documents in the
+[sources](sources.md).
 
-## Proposed four-slot layout
+## Road v1
 
-These are working roles for a **separate project**. Slot numbers here do not refer to the current tune. Start with one road calibration and leave the other slots inactive until their purpose and behavior can be verified.
+[`maps/road-v1.toml`](../maps/road-v1.toml) is a **draft**. It starts from the car's stock
+map, so fuel, ignition, boost control and protection in every slot are BMW's. It changes
+one thing: the maximum permissible clutch torque by gear and engine speed.
 
-| Proposed slot | Role | What would justify enabling it |
+| Slot | Role | Third gear at 3,000 / 4,000 / 5,400 / 7,000 rpm |
 |---|---|---|
-| 1 | Road | A progressive, predictable response with a milder midrange than the existing slot 3. This is the first candidate. |
-| 2 | Low grip | A distinct, repeatable reduction in response, if the relevant controls are switchable. This cannot replace stability control. |
-| 3 | High revs | A reason to hold a gear without the current midrange surge. Keep only if data supports a useful difference from Road without chasing boost at high rpm. |
-| 4 | Reserve | Leave unused until there is a specific comparison to make. Any additional calibration needs its own review. |
+| 1 | Road | 410 / 440 / 485 / 405 Nm |
+| 2 | Low grip | 305 / 330 / 365 / 305 Nm |
+| 3 | Stock reference | 550 / 550 / 534 / 412 Nm |
 
-BM3 documents a matching CustomROM base and a subset of switchable tables. The precise list depends on the software. A slot with factory values in those tables still shares common settings. It is not a factory restore or rollback mechanism. Keep the original tune and stock reference separately.
+- **Progressive.** Permitted torque rises to about 5,400 rpm instead of arriving in full
+  at 3,000. In third gear 485 Nm at 5,400 rpm is about 274 kW and 405 Nm at 7,000 rpm
+  about 297 kW, so power builds to the top. Lower gears get less.
+- **Conservative.** The tool refuses any value above BMW's limit. Peak power is at most
+  stock, well below the current slots.
+- **Comparable.** Slot 3 lets the owner compare Road with stock on the same road.
+- **AntiLag off.** BM3's conversion switches it on in all four slots.
 
-## S00 · Torque delivery and traction
+The stock limits are the gear table (550 Nm flat) and the 6MT torque limit, which falls
+from 544 Nm at 5,300 rpm to 412 Nm at 7,000. BM3 describes the gear table as the next
+limiter after the main one. Stock values above are the lower of the two.
 
-The driver prefers the existing third slot to the first, yet still reports an abrupt midrange hit. Success means finer accelerator control and a progressive pull as rpm rises. Peak highway output is optional. No fixed Nm or kW target has been selected.
+### To settle before approval
 
-The owner reports wheelspin even in third and worse launches than stock. Slot, tire condition and stability-control intervention at the time are unknown. Treat the midrange surge separately from the occasional light-throttle jerk in S03.
+1. **Is stock the right base?** The owner asked for it. It gives up the extra power of the
+   current slot 3. The other way is a tuner's revision of that slot.
+2. **Hardware.** The car has sport catalysts, charge pipes, an Eventuri intake and a SPEC
+   clutch. Whether BMW's airflow model still fits is not established. Compare fuel trims
+   and requested with actual load in the first log, before any full-load run.
+3. **Inherited settings.** The converted copy arrives with the speed limiter off, and
+   catalyst and OPF monitoring off. The tool leaves these alone. The owner decides.
+4. **Pedal feel.** Driver demand is a shared table of percentages. If it asks for more
+   than the limit allows, the last part of the pedal travel does nothing. Only a log shows
+   this. Shaping the pedal would affect all slots.
+5. **Does the limit act smoothly?** The DME may hold it with boost, throttle or ignition.
+   Look for ignition cuts in the log.
 
-| Question | Evidence to examine |
-|---|---|
-| Which gears and slots use reductions? | Match reported reductions of 30% in first and 10% in second to the actual slot and revision. Higher gears remain unknown. |
-| When does the surge occur? | Compare matched gear and drive mode in the existing third slot. Align pedal, rpm, requested torque, modeled torque, boost and interventions. |
-| Does the request jump first? | Distinguish a steep response to a small pedal change from rapid boost rise under a smooth request. Account for sample rate. |
-| Is wheelspin documented? | Check wheel speeds and DSC activity if available. Otherwise retain it as a driver observation. |
+### First drive
 
-Use the current slot 3 as the comparison point. D2 cannot establish its curve. Include driver feedback when assessing a change. Reducing the headline power or changing only the first two gears does not establish success.
+Flash, let the engine warm up, then compare Road with slot 3 in third gear at part
+throttle on a dry, empty road. Log map slot, pedal, clutch torque target and actual, load,
+fuel trims and ignition corrections. Stop at a fault message, misfire, new noise or a
+correction on any cylinder that keeps returning. Full throttle comes after that log has
+been read. Success is the owner's judgement of control, supported by a smoother rise of
+torque in the log.
 
-## S01 · Turbocharger condition
+## Findings
 
-V1 describes a sound assessment only. The next inspection should distinguish intake noise, a leak and a potential turbo issue. Record changes in noise, oil use, smoke or power. Escalate worsening symptoms for mechanical inspection before further load testing. A softer map cannot correct a mechanical fault.
+| ID | Topic | State |
+|---|---|---|
+| S00 | Abrupt midrange | **Explained in part.** Current slots do not shape torque by engine speed. Slot 3 is flat at 650 Nm in every gear. Road v1 is the answer to test. |
+| S01 | Turbocharger noise | Open. Needs a mechanical inspection, not a map. |
+| S02 | Combustion, fuel, boost | Open. No log covers the current revision or the Eventuri intake. |
+| S03 | Light-throttle jerk | Open. Needs a log of an event. The clutch and flywheel are equal suspects. |
+| S04 | Sport display reads 80 | **Cause found.** Slot 3's HP gauge scale is 10. BM3 multiplies it by 8, so the full scale is 80 HP. Stock is 60, or 480 HP. Engine output is unaffected. |
+| S05 | Access and switchable tables | **Closed.** Editor access works. 28 tables switch per slot. |
 
-Historical boost tracking and selection of a lower-output slot cannot establish current bearing condition. See the [Garrett diagnostic guide](https://www.garrettmotion.com/turbo-replacement/turbo-diagnostics/turbocharger-system-diagnostics-guide/) for general background. Component-specific limits require the applicable service data.
-
-## S02 · Combustion, fuel and boost
-
-Compare the last available tuning log and any later recording with the Eventuri intake. First establish which operating conditions overlap. Record an anonymous log ID, slot, revision, fuel, hardware, drive mode and known ambient conditions. Mark missing information as unknown.
-
-Follow the [log review guide](log-review.md). For each event, capture its time range, magnitude, duration, cylinders and recurrence. Separate gear shifts and pedal transitions. Check whether the logged channels support the proposed interpretation. Protection settings remain unverified without a calibration review.
-
-## S03 · Light-throttle jerk
-
-Distinguish a single jolt during torque reversal from oscillation under steady pedal input. Establish whether symptoms began before or after the clutch and intake changes. Align pedal, gear, rpm, requested and modeled clutch torque, limiter state, injection and ignition. Compare against a symptom-free interval under similar conditions. Consider engine controls, driveline damping and mechanical play.
-
-## S04 · Sport displays in the current third slot
-
-Check whether the gauge scale, needle travel or both change. Confirm units, torque display and active slot. Use simultaneous torque and rpm for an internal consistency check as described in the log review guide. Do not change torque modeling solely to move the gauge.
-
-## S05 · Read-only intake before any calibration work
-
-1. Record the current DME software and calibration identifiers from **View Software IDs**. Redact VIN, account and license details.
-2. Check **My Maps → Stock Tune** and the available editor actions. Confirm whether the account can open the matching CustomROM base. Document switchable tables separately from shared ones. Access to an OEM base and access to a tuner-created map are separate questions.
-3. Preserve the current tune, record each slot's settings and retain its configuration export privately. An encrypted BM3 backup, an OEM virtual read BIN and a configuration export serve different purposes. None alone establishes the active custom calibration.
-4. Identify a log explicitly tied to the current slot 3. Check for light throttle and transitions before interpreting the surge. Do not infer the slot from the gear.
-5. Check the crank hub service report, timing verification and available fault records. Review the first candidate with an experienced S55 calibrator and validate under controlled conditions before considering further variants.
-
-### Platform references
-
-- [BM3 CustomROM tuning for S55 and other engines](https://bootmod3.atlassian.net/wiki/spaces/BCS/pages/1969520645) describes map switching and shared settings in the documented version.
-- [BM3 user manual](https://bootmod3.atlassian.net/wiki/spaces/BCS/pages/2929819651) covers software IDs, configuration, exports, the map editor and tuner setup.
+Questions for PTF support: does *Torque By Gear* scale the gear torque table? If so, 10 %
+of slot 1's 1,000 Nm would leave 900 Nm in second, above what the engine makes, and have
+no effect. That would fit the wheelspin. It is a hypothesis.

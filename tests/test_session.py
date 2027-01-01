@@ -1,0 +1,169 @@
+import contextlib
+import io
+import json
+from pathlib import Path
+import socket
+import sys
+import tempfile
+import threading
+import unittest
+from unittest import mock
+
+ROOT = Path(__file__).resolve().parent.parent
+sys.path[:0] = [str(ROOT / "tools"), str(ROOT / "tests")]
+import bm3
+import bm3_session as s
+import fake_bm3 as fake
+from test_plan import CONFIG
+
+try:
+    from playwright.sync_api import sync_playwright
+except ImportError:
+    sync_playwright = None
+
+
+class GateTest(unittest.TestCase):
+    def setUp(self):
+        self.gate = s.Gate()
+
+    def test_reads(self):
+        for path in ("/maps", "/mapconfig/a1-b", "/www/js/app.js", "/logout"):
+            self.assertTrue(self.gate.allows("GET", s.HOST + path), path)
+        self.assertTrue(self.gate.allows("POST", s.HOST + "/map/v2/tabletree", "{}"))
+
+    def test_everything_else_is_refused(self):
+        for method, path in [("GET", "/liketuner/1"), ("GET", "/clearlogs"), ("GET", "/logconfigreset"),
+                             ("GET", "/flash/x.json"), ("POST", "/map/saveconfig"), ("POST", "/map/export"),
+                             ("POST", "/removemap"), ("POST", "/vehicle/transfer"), ("DELETE", "/maps"),
+                             ("PUT", "/map/v2/tabletree"), ("GET", "/maps/../clearlogs")]:
+            self.assertFalse(self.gate.allows(method, s.HOST + path, "{}"), path)
+        for url in ("http://www.bootmod3.net/maps", "https://bootmod3.net.evil.test/maps", "https://evil.test/"):
+            self.assertFalse(self.gate.allows("GET", url), url)
+
+    def test_a_write_passes_once_and_only_as_armed(self):
+        url, data = s.HOST + "/map/rename", {"id": "1", "name": "x"}
+        self.gate.arm("/map/rename", data)
+        self.assertFalse(self.gate.allows("POST", url, json.dumps({**data, "id": "2"})))
+        self.assertFalse(self.gate.allows("POST", url, json.dumps(data)))  # The attempt was used up.
+        self.gate.arm("/map/rename", data)
+        self.assertTrue(self.gate.allows("POST", url, json.dumps(data)))
+        self.assertFalse(self.gate.allows("POST", url, json.dumps(data)))
+
+    def test_forbidden_writes_cannot_be_armed(self):
+        for path in ("/flash", "/map/export", "/removemap", "/vehicle/transfer", "/updateEmail", "/map/replace"):
+            with self.assertRaises(s.SessionError):
+                self.gate.arm(path, {})
+
+
+class TextTest(unittest.TestCase):
+    def test_link(self):
+        link = "https://bootmod3.net/auth/link#t=good-token"
+        self.assertEqual(s.link_token(f"Open {link}\nor {link}"), "good-token")
+        for text in ("", "https://evil.test/auth/link#t=good-token", link + "1 " + link):
+            with self.assertRaises(s.SessionError):
+                s.link_token(text)
+
+    def test_redaction(self):
+        text = s.redact("WBSTESTVEHNCLE123 eyJabc.def.ghi https://x/#t=good-token")
+        for secret in ("WBSTEST", "eyJ", "good-token"):
+            self.assertNotIn(secret, text)
+
+
+@unittest.skipUnless(sync_playwright, "Playwright is not installed")
+class EndToEndTest(unittest.TestCase):
+    """The real CLI, gate and Chromium against the synthetic BM3."""
+
+    def setUp(self):
+        folder = tempfile.TemporaryDirectory()
+        self.addCleanup(folder.cleanup)
+        self.folder = Path(folder.name)
+        self.config = self.folder / "map.toml"
+        self.config.write_text(CONFIG)
+        self.bm3, self.ready, self.failure = fake.FakeBM3(), threading.Event(), None
+        path = self.folder / "s.sock"
+        patch = mock.patch.object(s, "socket_path", lambda: path)
+        patch.start()
+        self.addCleanup(patch.stop)
+        self.thread = threading.Thread(target=self.serve, args=(path,), daemon=True)
+        self.thread.start()
+        self.assertTrue(self.ready.wait(60))
+        self.assertIsNone(self.failure)
+        self.addCleanup(self.stop)
+
+    def serve(self, path):
+        try:
+            with sync_playwright() as playwright, socket.socket(socket.AF_UNIX) as listener:
+                browser = s.Browser(playwright, self.bm3.forward)
+                browser.sign_in("good-token")
+                listener.bind(str(path))
+                listener.listen(1)
+                self.ready.set()
+                s.serve(browser, listener)
+        except Exception as error:
+            self.failure = error
+            self.ready.set()
+
+    def stop(self):
+        if self.thread.is_alive():
+            self.run_cli("logout")
+        self.thread.join(30)
+        self.assertFalse(self.thread.is_alive())
+
+    def run_cli(self, *args):
+        output = io.StringIO()
+        with contextlib.redirect_stdout(output), contextlib.redirect_stderr(output):
+            code = bm3.main([str(a) for a in args])
+        return code, output.getvalue()
+
+    def plan_id(self):
+        code, text = self.run_cli("plan", self.config)
+        self.assertEqual(code, 0, text)
+        return text.split()[1]
+
+    def writes(self):
+        return [path for _, path in self.bm3.seen if path in s.WRITES]
+
+    def test_from_stock_to_a_verified_map(self):
+        state = json.loads(self.run_cli("status")[1])
+        self.assertTrue(state["signed_in"])
+        self.assertIn("POST www.bootmod3.net/map/export", state["refused"])
+        self.assertIn("GET www.bootmod3.net/liketuner/1", state["refused"])
+
+        create = self.plan_id()
+        self.assertEqual(self.run_cli("apply", self.config, "--approve", "000000000000")[0], 2)
+        self.assertEqual(self.writes(), [])
+        self.assertEqual(self.run_cli("apply", self.config, "--approve", create)[0], 0)
+        self.assertEqual(self.writes(), ["/map/crom", "/map/rename"])
+
+        change = self.plan_id()
+        self.assertEqual(self.run_cli("apply", self.config, "--approve", create)[0], 2)  # A used approval.
+        code, text = self.run_cli("apply", self.config, "--approve", change)
+        self.assertEqual(code, 0, text)
+        self.assertEqual(self.writes()[2:], ["/map/v2/saveall", "/map/saveconfig"])
+        self.assertEqual(self.bm3.trees["m1"]["tables"]["SPARK_MAP2"]["rows"], [[5, 5.5, 7, 8]])
+        self.assertEqual(self.bm3.settings["m1"]["mapConfig"]["vmaxOff"], "true")  # Untouched.
+        self.assertIn("No changes", self.run_cli("plan", self.config)[1])
+
+        out = self.folder / "pull.json"
+        self.assertEqual(self.run_cli("pull", "Test map", "--out", out)[0], 0)
+        self.assertEqual(out.stat().st_mode & 0o777, 0o600)
+        self.assertEqual(self.run_cli("pull", "Test map", "--out", ROOT / "x.json")[0], 2)
+        self.assertEqual(self.run_cli("logout"), (0, "Signed out.\n"))
+        self.assertEqual(self.run_cli("status")[0], 2)
+
+    def test_draft_and_bad_readback(self):
+        self.run_cli("apply", self.config, "--approve", self.plan_id())
+        change, before = self.plan_id(), len(self.writes())
+        self.config.write_text(CONFIG.replace('"approved"', '"draft"'))
+        self.assertEqual(self.run_cli("apply", self.config, "--approve", change)[0], 2)
+        self.assertEqual(len(self.writes()), before)
+        self.config.write_text(CONFIG)
+        self.bm3.corrupt = True
+        code, text = self.run_cli("apply", self.config, "--approve", change)
+        self.assertEqual(code, 1)
+        self.assertIn("Do not flash", text)
+        self.assertIn("SHARED: changed without being planned", text)
+
+
+if __name__ == "__main__":
+    unittest.main()

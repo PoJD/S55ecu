@@ -29,3 +29,5 @@ __pycache__/
 playwright/.auth/
 storage_state*.json
 storageState*.json
+# Pulled maps are JSON. Our own configs in maps/ are TOML.
+*.json

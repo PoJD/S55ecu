@@ -1,61 +1,74 @@
-# BMW M2 Competition baseline
+# The car and its current tune
 
-Initial project record, 2027-01-01. The public record uses owner statements (V1), application screenshots (B1) and two dyno plots (D1 and D2). The originals stay private. Reviewers can check the arithmetic here, but verifying the transcription requires access to the originals.
+Checked 2027-01-01. **O** is the owner's account, **D** a dyno plot, **M** the map read
+from the BM3 account, **L** a log from that account. Originals stay private.
 
-## Vehicle and gear settings (V1)
+## Car (O)
 
-November 2019 F87 M2 Competition with the S55 engine and a six-speed manual gearbox. The owner initially estimated 53,000 km total and about 30,000 km since the tune. Treat these figures as historical estimates. Use a dated odometer reading when matching logs to hardware.
+November 2019 M2 Competition, six-speed manual, about 53,000 km. Annual oil changes.
 
-| Gear | Reported BM3 torque reduction |
-|---|---:|
-| First | 30% |
-| Second | 10% |
-| Third and higher | Unknown |
+- Tuned at about 23,000 km. The original clutch slipped about 20,000 km later.
+- SPEC twin-disc clutch and single-mass flywheel. Two-pin crank hub after a slip of two
+  teeth, without valve contact. No compression figures.
+- Stock turbochargers. The mechanic heard louder whistling. Shaft play was not checked.
+- Sport catalysts, carbon charge pipes and an Eventuri intake, all fitted after the tune.
+- Fuel is 100 RON. Occasional jerk at light throttle, onset unknown.
 
-The owner already uses gear-based reduction. Its coverage across map slots remains unconfirmed. Applying these percentages to the dyno peak would not establish actual wheel torque.
+He drives slot 3 most. It still hits too hard in the midrange and spins the wheels, even
+in third.
 
-## Dyno evidence
+## Dyno (D)
 
-Both plots say “EWG corrected engine power in Hp”. They report corrected engine output. Peak power and peak torque may occur at different speeds.
+| Plot | Peak power | Peak torque |
+|---|---:|---:|
+| Earlier version | 579.5 Hp | 768 Nm |
+| 2020-12-29 | 600.7 Hp | 769 Nm |
 
-| Source | Identifying feature | Peak power | Peak torque | Owner attribution |
-|---|---|---:|---:|---|
-| D1 | First image, cropped vertical axis | 579.5 Hp | 768 Nm | Earlier version |
-| D2 | Second image, dated 2020-12-29 | 600.7 Hp | 769 Nm | Current high-output version |
+Corrected engine figures. Both predate the current map. Slot 3 was never measured. In 2021
+the owner estimated it at about 530 HP and 650 Nm from an app. The latter equals its torque
+limit below.
 
-The owner explicitly identified D2 as the higher, current version. D2 exceeds D1 by **21.2 Hp (3.66%) and 1 Nm**. Peak differences alone cannot establish repeatability, turbocharger load, knock or the cause of the change.
+## Current map (M)
 
-- The label Hp is preserved. D2 would be about 441.8 kW with metric horsepower or 447.9 kW with mechanical horsepower. Confirm the dyno convention before converting. The earlier 430 kW figure was a verbal estimate.
-- D2 predates the BM3 map update in B1. The exact revision and active slot during the run remain unverified. Run conditions and hardware configuration are also incomplete.
-- Neither plot measures the frequently used third slot.
+Three-slot CustomROM 1.2 by a professional tuner, last saved 2021-11-01, last flashed
+2023-08-03. It is export-blocked and stays untouched.
 
-## Existing calibration
+| | Stock | Slots 1 and 2 | Slot 3 |
+|---|---:|---:|---:|
+| Clutch torque limit, every gear and speed | 550 Nm | 1,000 Nm | 650 Nm |
+| Boost ceiling | 2,600 hPa | 2,800 hPa | 2,500 hPa |
+| Maximum relative filling | 250 % | 250 % | 220 % |
+| Torque By Gear, first / second | | 30 / 10 % in slot 1, off in slot 2 | 0 / 0 % |
+| HP gauge scale, times 8 | 60 | 90 and 11 | 10 |
 
-**B1.** The app shows S55-OPF, CustomROM, 100 RON, three slots and an update date of 2021-11-01. It offers configuration export and duplication. These controls do not establish table access, the CustomROM generation or the exact contents of the DME. The disabled pedal sensitivity override does not establish a factory pedal curve. The configuration shows catalyst monitoring and OPF/PPF disabled. Verify the physical hardware and available diagnostics separately.
+- **No slot shapes torque by gear or engine speed.** Each limit table is one flat number.
+  The shared 6MT limit is 600 Nm to 2,500 rpm, then 1,000 Nm. Stock falls from 550 to
+  385 Nm between 4,500 and 7,500 rpm.
+- Slots 1 and 2 are the same apart from burbles, a lambda table, a pressure ratio table and
+  the gauge. Slot 3 uses stock full-load base ignition.
+- The reported 30 and 10 % reductions apply to slot 1 only. The map's own description says
+  30-15-0. Slot 3, the one he drives, has none.
+- The pedal table for a manual car differs from stock only at small pedal and low speed.
 
-**V1.** The owner describes slots 1 and 2 as having the same high output, with burbles off and on respectively. Slot 3 feels similar to a CS calibration. The owner estimates about 350 kW and reports that the sport display peaks near 80 kW. Both figures remain unverified.
+## Logs (L)
 
-### Map comparison (2027-01-01)
+67 logs. The newest is from 2021-09-22, before the current revision. None has the map slot,
+individual ignition corrections or clutch torque. The tuner correspondence ties the two
+logs of 2021-09-19 to slot 3 of an earlier revision.
 
-The owner supplied the BM3 map details for the stock-derived CustomROM copy and the three-slot Jordan tune. All four displayed fields match exactly across the two map records (ROM, bootloader, software and calibration ID). BM3 lists the converted copy as never flashed.
+Third gear, full throttle, one of those two, from `tools/bm3_log.py`:
 
-This comparison covers map metadata only. It cannot verify the software currently installed in the DME, the values in individual tables, the number of enabled slots on the copy or its suitability for this car. Keep the converted copy as an offline reference. For the next comparison, use the existing Jordan slot 3 as the drivability baseline and record its gear reductions separately from the other slots.
+| rpm | 2,500 | 3,000 | 3,500 | 4,000 | 5,000 | 5,500 | 6,000 | 6,500 |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| Actual load, % | 52 | 79 | 89 | 90 | 93 | 96 | 86 | 85 |
+| MAP, psi | 5 | 15 | 18 | 18 | 19 | 22 | 19 | 20 |
 
-## Service history and observations (V1)
+Load rises by about 70 % in roughly a second between the 2,500 and 3,500 bands, then stays
+almost level and falls after 6,000. That matches the complaint: a sudden midrange and little
+build-up after it. Load is not torque, and these pulls say nothing about today's hardware.
 
-| Approximate mileage | Initial owner account |
-|---|---|
-| 23,000 km | Performance tune |
-| Around 43,000 km | Original clutch started slipping about 20,000 km after tuning |
-| Around 43,000 km | Initial crank hub repair estimate, inferred from roughly 10,000 km since repair |
-| 53,000 km | Initial mileage estimate. Owner reports the engine runs well |
+## Converted stock copy (M)
 
-The estimates above do not establish that the repairs coincided. Confirm service dates separately. Annual oil changes cover roughly 3,000–5,000 km. The owner reports adding at most about 0.1–0.2 L per year.
-
-- **Turbochargers.** The stock units remain fitted. The mechanic commented on louder whistling by ear only. The driver reports a familiar whistle during spool, without a siren-like sound. Shaft play was never checked during that assessment. Bearing condition remains unknown.
-- **Air path.** Sport catalyst exhaust, carbon charge pipes and an Eventuri intake installed after tuning. Establish which hardware was present for each log.
-- **Driveline.** SPEC twin-disc clutch and single-mass flywheel.
-- **Timing.** The owner reports a two-tooth timing slip, a subsequent two-pin crank hub repair and no valve-to-piston contact. No cylinder compression readings are available here.
-- **Light throttle.** Occasional jerking. Its onset relative to the clutch, flywheel and intake changes remains unknown.
-
-The events may have different causes. The [analysis plan](plan.md) keeps the questions separate. No numeric torque or power targets have been approved or validated.
+BM3's own conversion of the stock map, made 2027-01-01 and never flashed. Of 755 editable
+stock tables, 748 are identical in the copy, one differs (an axis of *Global RPM Limit*) and
+six are absent. One slot is active. AntiLag is on for all four.

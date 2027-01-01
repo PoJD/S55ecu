@@ -1,32 +1,35 @@
-# Independent review
+# Independent audit
 
-As of 2027-01-01, the first external audit is pending. Codex maintains the repository and prepares fixes. Claude is the intended independent reviewer. No data is sent to a reviewer automatically.
+Codex audits, Claude maintains, the owner decides. No audit has been done yet. Write each
+review to `docs/audit/A001-topic.md` and up.
 
-## Reproduce the result
+## Where a mistake would cost most
 
-1. Check the [manufacturer sources](sources.md) for each technical claim. Verify the section, revision, date checked and applicability to this car or software.
-2. Record the exact commit with `git rev-parse HEAD`. Pick one question from the [analysis plan](plan.md).
-3. List the evidence actually available. Identify any private originals the reviewer could not inspect.
-4. Recalculate claims from available inputs and run `python3 -m unittest discover -s tests -v`. State the evidence and limitations for each conclusion. Synthetic tests establish software behavior only.
-5. Give each finding a precise location, impact and reproduction procedure. Repeat the check on the fix commit. Keep unverifiable claims open.
+1. **The gate**, `tools/bm3_session.py`. Can any request reach BM3 that is neither a listed
+   read nor the one armed write? Can anything lead to a flash, export, transfer or delete?
+2. **The planner**, `tools/bm3_plan.py`. Can a value above the stock limit, a wrong slot, a
+   tuner's map or an axis change get into a plan? Does verification catch every difference?
+3. **Road v1** and its reasoning in the [plan](plan.md). Is a torque limit the right control?
+   Is a stock base sound with this hardware?
+4. **Privacy.** Anything in the tree or history that identifies the owner, the car or the
+   account, or reproduces a tuner's work?
 
-## Initial checks
+Maps, logs and correspondence are private. Treat the [baseline](baseline.md) figures as the
+maintainer's readings. The owner can show an original if a finding depends on it.
 
-- Does the [baseline](baseline.md) reflect the owner's correction of D1 and D2? Is the current slot 3 still recorded as unmeasured?
-- Does the plan preserve the goal of a smoother midrange than the preferred current slot 3?
-- Are gear reductions distinct from measured torque and from slot-specific settings?
-- Can the tests run without private files or network access?
-- Are header recognition, sample quality and diagnostic conclusions assessed separately?
-- Does the parser distinguish total correction, per-cylinder corrections and ordinary ignition angles?
-- Is the public diff free of original data, private links and identifiers?
+The write requests are modelled on the web app's code and a synthetic server in
+`tests/fake_bm3.py`. They have not run against BM3.
 
-## Finding template
+## Method
+
+Record the commit. Run `./tools/setup_cloud.sh`. Check technical claims in the
+[sources](sources.md). A passing test shows what the code does with synthetic data only.
 
 | Field | Content |
 |---|---|
-| ID and scope | A001, topic, reviewed SHA, file and section |
+| ID, commit, file | A001-1, SHA, line |
 | Claim | One testable statement |
-| Evidence | Source, reproduction steps, expected and actual results |
-| Impact | What conclusion or decision would change |
-| Verdict | Confirmed / contradicted / insufficient evidence |
-| Resolution | Maintainer response, fix SHA if applicable and retest result |
+| Evidence | Steps, expected and actual result |
+| Impact | Which decision changes |
+| Verdict | Confirmed, contradicted or not enough evidence |
+| Resolution | The maintainer's answer, fixing commit and retest |
