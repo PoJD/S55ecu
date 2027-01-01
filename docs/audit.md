@@ -4,10 +4,11 @@ As of 2027-01-01, the first external audit is pending. Codex maintains the repos
 
 ## Reproduce the result
 
-1. Record the exact commit with `git rev-parse HEAD`. Pick one question from the [analysis plan](plan.md).
-2. List the evidence actually available. Identify any private originals the reviewer could not inspect.
-3. Recalculate claims from available inputs and run `python3 -m unittest discover -s tests -v`. State the evidence and limitations for each conclusion. Synthetic tests establish software behavior only.
-4. Give each finding a precise location, impact and reproduction procedure. Repeat the check on the fix commit. Keep unverifiable claims open.
+1. Check the [manufacturer sources](sources.md) for each technical claim. Verify the section, revision, date checked and applicability to this car or software.
+2. Record the exact commit with `git rev-parse HEAD`. Pick one question from the [analysis plan](plan.md).
+3. List the evidence actually available. Identify any private originals the reviewer could not inspect.
+4. Recalculate claims from available inputs and run `python3 -m unittest discover -s tests -v`. State the evidence and limitations for each conclusion. Synthetic tests establish software behavior only.
+5. Give each finding a precise location, impact and reproduction procedure. Repeat the check on the fix commit. Keep unverifiable claims open.
 
 ## Initial checks
 

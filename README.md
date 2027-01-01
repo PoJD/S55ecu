@@ -6,6 +6,8 @@ Offline analysis of bootmod3 logs for a BMW M2 Competition (F87, S55, six-speed 
 
 ## Read the evidence
 
+Start with the [manufacturer sources and BMW bulletin checks](docs/sources.md). Follow the [project rules](AGENTS.md) for all technical work.
+
 - [Vehicle and dyno baseline](docs/baseline.md) distinguishes owner observations, application settings and measured peaks.
 - [Analysis plan](docs/plan.md) tracks drivability, ignition, fuel, boost and display questions separately.
 - [Log review](docs/log-review.md) explains what the channels can establish.
