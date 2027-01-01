@@ -8,15 +8,17 @@ sys.path[:0] = [str(ROOT / "tools"), str(ROOT / "tests")]
 import bm3_plan as p
 import fake_bm3 as fake
 
-CURVE = "\n".join(["rpm = [1000, 7000]"] + [f"gear{g} = [300, 360]" for g in range(1, 7)])
-CONFIG = f'''name = "Test map"
+CONFIG = '''name = "Test map"
 status = "approved"
 base = "stock"
+pedal = "sport"
 [[slot]]
 role = "Road"
-reduction_pct = {{gear1 = 10}}
-[slot.torque_nm]
-{CURVE}
+reduction_pct = {gear1 = 10}
+[slot.torque]
+rpm = [1000, 7000]
+nm = [300, 462]
+gear2 = 0.5
 [[slot]]
 role = "Reference"
 '''
@@ -30,10 +32,12 @@ class ConfigTest(unittest.TestCase):
             p.load_config(path.read_text(encoding="utf-8"))
 
     def test_rejects_bad_configs(self):
-        for old, new in [("rpm = [1000, 7000]", "rpm = [7000, 1000]"), ("gear3 = [300, 360]", ""),
-                         ("gear3 = [300, 360]", "gear3 = [300]"), ("gear3 = [300, 360]", "gear3 = [300, nan]"),
+        for old, new in [("rpm = [1000, 7000]", "rpm = [7000, 1000]"), ("nm = [300, 462]", ""),
+                         ("nm = [300, 462]", "nm = [300]"), ("nm = [300, 462]", "nm = [300, nan]"),
+                         ("nm = [300, 462]", "nm = [300, 551]"), ("gear2 = 0.5", "gear2 = 1.1"),
+                         ("gear2 = 0.5", "gear7 = 1"),
                          ("gear1 = 10", "gear1 = 12"), ("gear1 = 10", "gear1 = 90"), ("gear1 = 10", "gear7 = 10"),
-                         ('base = "stock"', 'base = "other"'), ('"approved"', '"yes"'),
+                         ('base = "stock"', 'base = "other"'), ('"sport"', '"eco"'), ('"approved"', '"yes"'),
                          ('role = "Road"', 'role = "Road"\nboost = 3'), ('name = "Test map"', "")]:
             with self.subTest(new=new), self.assertRaises(p.PlanError):
                 p.load_config(CONFIG.replace(old, new, 1))
@@ -52,9 +56,12 @@ class PlanTest(unittest.TestCase):
     def test_plan_contents(self):
         plan = self.plan()
         rows = plan["tables"]["KF_MDKMAX_GANG_MOD1"]
-        self.assertEqual(rows[1], [300, 320, 340, 360])  # Interpolated onto the map's axis.
+        self.assertEqual(rows[1], [300, 354, 408, 462])  # Interpolated onto the map's axis.
         self.assertEqual(rows[0], [550] * 4)  # Neutral is left alone.
+        self.assertEqual(rows[2], [150, 177, 204, 231])  # Second gear's share.
         self.assertEqual(rows[7], [550] * 4)
+        # The shared limit opens only where the curve needs it.
+        self.assertEqual(plan["tables"]["KL_MDKMX_ATL_HS"], [[550, 550, 550, 462]])
         self.assertEqual(plan["tables"]["MAPSWITCH_MODES"], [[2]])
         self.assertEqual(plan["tables"]["ANTILAG_MAPACTIVATION"], [[0] * 4])
         # Slot 2 gets slot 1's stock values on its own axis, not the CustomROM preset.
@@ -63,10 +70,25 @@ class PlanTest(unittest.TestCase):
         self.assertEqual(plan["settings"], {"1": {"boostRedux1st": 10, "boostReduxEnabled": True,
                                                   "antiLagCustom": "false"}})
 
-    def test_torque_above_stock_is_refused(self):
-        self.config["slot"][0]["torque_nm"]["gear4"] = [300, 401]  # Stock holds 400 Nm at 7,000 rpm.
-        with self.assertRaisesRegex(p.PlanError, "above the stock limit"):
+    def test_sport_pedal_in_every_mode(self):
+        plan = self.plan()["tables"]
+        for name in ("KF_PEDAL_0", "KF_PEDAL_2", "KF_PEDAL_0_ANF", "KF_PEDAL_2_ANF"):
+            # At half pedal Sport gives 30 + 70 * 10 / 60.
+            self.assertEqual(plan[name], [[0] * 4, [41.7] * 4, [100] * 4])
+        self.assertNotIn("KF_PEDAL_1", plan)
+        del self.config["pedal"]
+        self.assertFalse([name for name in self.plan()["tables"] if "PEDAL" in name])
+
+    def test_limits_hold(self):
+        self.config["slot"][0]["torque"]["nm"] = [300, 500]  # 367 kW at 7,000 rpm.
+        with self.assertRaisesRegex(p.PlanError, "above the project's limit"):
             self.plan()
+
+    def test_monitors_for_removed_hardware_go_off(self):
+        self.settings["mapConfig"].update(dpCelOff=False, opfOff=None)
+        changed = self.plan()["settings"]["1"]
+        self.assertEqual((changed["dpCelOff"], changed["opfOff"]), (True, True))
+        self.assertNotIn("vmaxOff", changed)
 
     def test_map_that_is_not_stock_based_is_refused(self):
         self.tree["tables"]["SHARED"]["rows"][0][2] += 1
@@ -79,7 +101,7 @@ class PlanTest(unittest.TestCase):
         ids.add(self.plan()["plan_id"])
         self.settings["mapConfig"]["vmaxOff"] = "false"
         ids.add(self.plan()["plan_id"])
-        self.config["slot"][0]["torque_nm"]["gear6"] = [300, 350]
+        self.config["slot"][0]["torque"]["gear6"] = 0.9
         ids.add(self.plan()["plan_id"])
         self.assertEqual(len(ids), 4)
 

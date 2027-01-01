@@ -27,6 +27,9 @@ def stock_tree():
     made = [table("KF_MDKMAX_GANG_MOD1", flat, RPM, GEARS), table("KF_MDKMAX_GANG_MOD2", flat, RPM, GEARS),
             table("KL_MDKMX_ATL_HS", [[550, 550, 550, 400]], RPM), table("SPARK", [[5, 6, 7, 8]], RPM),
             table("SHARED", [[1, 2, 3, 4]], RPM)]
+    for end in ("", "_ANF"):
+        for mode, half in enumerate((50, 40, 50)):  # Sport reaches 30 % with less pedal.
+            made.append(table(f"KF_PEDAL_{mode}{end}", [[0] * 4, [30] * 4, [100] * 4], RPM, [0, half, 100]))
     return {"saveId": "s1", "romVersion": "x", "tables": {t["name"]: t for t in made}}
 
 
@@ -46,7 +49,7 @@ def converted(stock):
 
 
 def settings():
-    return {"mapConfig": {"vmaxOff": "true", "antiLag": {}}, "multiMapConfigs": [{} for _ in range(4)]}
+    return {"mapConfig": {"vmaxOff": "true", "dpCelOff": True, "opfOff": True, "antiLag": {}}, "multiMapConfigs": [{} for _ in range(4)]}
 
 
 class FakeBM3:

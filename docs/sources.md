@@ -7,7 +7,7 @@ a readback describes this account. Where they differ, both are written down.
 
 | Source | Used for |
 |---|---|
-| [User manual](https://bootmod3.atlassian.net/wiki/spaces/BCS/pages/2929819651) v3.1.1, 2026-02-09 | §1.1 sign-in, §12.15 Torque by Gear, §12.16 throttle, §12.17 AntiLag, §14 editor and version history, §15.1 tuner profile |
+| [User manual](https://bootmod3.atlassian.net/wiki/spaces/BCS/pages/2929819651) v3.1.1, 2026-02-09 | §1.1 sign-in, §12.15 Torque by Gear, §12.16 throttle, §12.17 AntiLag, Active Sound and burbles, §14 editor and version history, §15.1 tuner profile |
 | [CustomROM tuning](https://bootmod3.atlassian.net/wiki/spaces/BCS/pages/1969520645), 2024-07-23 | Map switching, shared and switchable tables, AntiLag warnings |
 | [CustomROM release](https://bootmod3.atlassian.net/wiki/spaces/BCS/pages/1962475521), 2024-07-23 | Slot buttons, RAM channels for logging |
 | [Map Editor](https://bootmod3.atlassian.net/wiki/spaces/BCS/pages/1962475805), 2024-07-23 | Editing and versions |
@@ -48,4 +48,8 @@ production date, market and software before applying anything.
 - [SI B12 26 14](https://static.nhtsa.gov/odi/tsbs/2014/SB-10056719-9278.pdf), 2014, ends with
   July 2014 production and does not apply.
 
-Both are North American bulletins hosted by NHTSA. European coverage is unchecked.
+- [M2 CS technical data](https://www.press.bmwgroup.com/global/article/attachment/T0302261EN/441458),
+  BMW press, November 2019: 331 kW at 6,250 rpm, 550 Nm from 2,350 to 5,500 rpm. Read through a
+  search summary. It is the reference for Road's output, not a statement about this car's parts.
+
+The two bulletins are North American, hosted by NHTSA. European coverage is unchecked.

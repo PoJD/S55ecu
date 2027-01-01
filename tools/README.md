@@ -8,7 +8,7 @@ tools need no packages.
 | `bm3.py` | The command line: login, status, pull, plan, apply, logout |
 | `bm3_plan.py` | Config to exact table values, plan ID, verification. No network |
 | `bm3_session.py` | The signed-in browser and the gate for its requests |
-| `bm3_headers.py`, `bm3_log.py` | Channels in a log, full-throttle averages |
+| `bm3_headers.py`, `bm3_log.py` | Channels in a log. Pulls, and ignition retard in them |
 
 ## The gate
 
@@ -25,13 +25,20 @@ follow a redirect do not pass the gate again. This is a limit of Playwright.
 
 ## The plan
 
-A config names each slot's role and, if wanted, `torque_nm` by gear and `reduction_pct` by
-gear. The planner
+A config names each slot's role and, if wanted, a `torque` curve with each gear's share of
+it, and `reduction_pct` for BM3's own Torque By Gear. The planner
 
 1. accepts only a CustomROM copy whose shared tables equal the stock map,
 2. gives every slot slot 1's stock tables, on the slot's own axes,
-3. writes the torque curves into both gear limit tables, and refuses a value above stock,
-4. sets the number of active slots, turns AntiLag off and sets Torque By Gear.
+3. writes the torque curves into both gear limit tables. It refuses more than 550 Nm, where
+   BMW's torque monitoring would need changing, and more than 350 kW,
+4. raises the shared 6MT torque limit to the highest curve, never below stock,
+5. with `pedal = "sport"`, copies the Sport pedal curve to the other drive modes,
+6. sets the number of active slots, turns AntiLag off, sets Torque By Gear, and keeps the
+   catalyst and OPF monitors and the speed limiter off, as this car's exhaust needs.
+
+A slot without a curve has 550 Nm in every gear under the raised shared limit. It is not
+stock.
 
 It never moves an axis and never touches a map that is locked, export-blocked or tied to a
 tuner. The plan ID covers the map, its revision, its settings and every new value.
@@ -39,7 +46,7 @@ tuner. The plan ID covers the map, its revision, its settings and every new valu
 Preview without an account, from pulled files:
 
 ```sh
-python3 tools/bm3.py plan maps/road-v1.toml --copy /private/copy.json --stock /private/stock.json
+python3 tools/bm3.py plan maps/road-v2.toml --copy /private/copy.json --stock /private/stock.json
 ```
 
 Exit codes: 0 done, 1 the result differs from the plan, 2 refused or failed.

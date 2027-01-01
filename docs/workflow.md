@@ -40,7 +40,26 @@ state before the save.
 
 ## Record a drive
 
-In the BM3 app, add these channels if the car offers them: **bootmod3 Map Slot**, torque
-at clutch target and actual, and ignition correction for cylinders 1 to 6. Share the CSV
-privately. Note the slot, drive mode, road and the time of anything odd. The logs so far
-lack all of these channels.
+Before the first drive, add these RAM channels in the BM3 app. CustomROM offers them, and no
+log so far has them:
+
+- bootmod3 Map Slot, Torque at Clutch (Actual) and (Target), Torque Limit Active (Flag)
+- Ignition Timing Corr. Cyl. 1 to 6, next to the usual six ignition angles
+- Load (Actual), (Target) and (Limit), boost setpoint, HPFP actual and target
+- Lambda of both banks, intake temperature, throttle angle, pedal, gear, engine speed
+
+Record every drive, not only pulls. The app keeps logs in the account, where Claude reads
+them during a session. Note the slot, drive mode, fuel, and the time of anything odd.
+
+### Order of a test
+
+1. Warm oil. Ten minutes of ordinary driving in each slot. Claude reads the log.
+2. Two pulls in third, 2,500 to 7,000 rpm, in one slot. Claude reads the log.
+3. Three pulls in a row in third, then **long pulls in fourth**, about ten seconds. The old
+   logs show most ignition drops there, which short pulls miss. Fourth at 7,000 rpm is far
+   above any road limit, so this belongs on a dyno, a track or an open autobahn.
+4. The next slot, in the same place and temperature.
+
+Lift at once for a warning light, misfire, rattle, or smoke. Do not go on to longer pulls if
+a cylinder keeps being corrected at the same engine speed, if the correction grows from pull
+to pull, if fuel pressure falls away from its target, or if the knock flag is set.

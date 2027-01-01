@@ -1,69 +1,170 @@
-"""Summarize full-throttle pulls in a BM3 CSV by gear and engine speed.
+"""Find full-throttle pulls in BM3 CSV logs and look for ignition retard.
 
-Local only. Prints averages, never raw samples. It cannot tell the map slot
-unless the log has that channel, and it does not judge knock or safety.
+Local only. Prints results, never raw samples or file names.
+
+Two signs of knock control are reported for each pull:
+  drops   one cylinder's ignition angle falls 1.5 deg or more against the median of
+          all six within about 0.1 s. An indirect sign, for logs without corrections.
+  corr    the lowest individual correction, where the log has those channels.
+Neither proves knock. Both say where to look and allow pulls to be compared.
 """
 import argparse
 import csv
 from pathlib import Path
 import re
+from statistics import mean, median
 import sys
 
-COLUMNS = {"time": "time", "pedal": "accelpedal", "rpm": "enginespeed", "gear": "gear",
-           "load": "loadactrel", "load_target": "loadtargetrel", "map_psi": "map"}
+CYLINDERS = range(1, 7)
+NAMES = {"time": "time", "accelpedal": "pedal", "enginespeed": "rpm", "gear": "gear",
+         "loadactrel": "load", "map": "map", "mafhfm": "air", "iat": "iat",
+         "knockdetected": "knock", "bootmod3mapslot": "slot",
+         **{f"ignitiontiming{c}": f"angle{c}" for c in CYLINDERS},
+         **{f"ignitiontimingcorrcyl{c}": f"corr{c}" for c in CYLINDERS}}
+NEEDED = {"time", "pedal", "rpm", "gear", *(f"angle{c}" for c in CYLINDERS)}
+TO_BAR = {"hpa": lambda v: v / 1000, "psia": lambda v: v * 0.0689476,
+          "psig": lambda v: v * 0.0689476 + 1.013}
+UNITS = {"map": TO_BAR, "air": {"kg/h": float, "lb/min": lambda v: v * 27.2155},
+         "iat": {"c": float, "f": lambda v: (v - 32) / 1.8}}
 
 
-def key(name):
-    return re.sub(r"[^a-z0-9]", "", name.split("[")[0].casefold())
+def column(title):
+    """Our name for a BM3 column, and how to convert its unit."""
+    match = re.fullmatch(r"(?:\(RAM\)\s*)?(.*?)\s*(?:\[(.*)\])?", title.strip(), re.DOTALL)
+    name = NAMES.get(re.sub(r"[^a-z0-9]", "", match[1].casefold()))
+    if name in UNITS:
+        unit = (match[2] or "").casefold().strip("° ")
+        return (name, UNITS[name][unit]) if unit in UNITS[name] else (None, None)
+    return name, float
 
 
 def read(stream):
-    """Rows as numbers. A row with a missing value is skipped and counted."""
+    """Rows of known channels. Returns the number of unreadable rows as well."""
     reader = csv.reader(stream)
-    header = [key(name) for name in next(reader, [])]
     places = {}
-    for label, name in COLUMNS.items():
-        if header.count(name) != 1:
-            raise ValueError(f"Expected one {label} column.")
-        places[label] = header.index(name)
+    for index, title in enumerate(next(reader, [])):
+        name, convert = column(title)
+        if name and name not in places:  # A RAM twin of a channel adds nothing.
+            places[name] = (index, convert)
+    if missing := NEEDED - set(places):
+        raise ValueError("Missing channels: " + ", ".join(sorted(missing)))
     rows, skipped = [], 0
     for line in reader:
         try:
-            rows.append({label: float(line[i]) for label, i in places.items()})
+            rows.append({name: convert(float(line[i])) for name, (i, convert) in places.items()})
         except (ValueError, IndexError):
             skipped += 1
     return rows, skipped
 
 
-def pulls(rows, gear, step=500, pedal=95):
-    """Average each band of engine speed. Seconds is time spent in the band."""
-    bands = {}
-    for row, following in zip(rows, rows[1:]):
-        if row["pedal"] > pedal and round(row["gear"]) == gear:
-            band = bands.setdefault(int(row["rpm"] // step * step), {"seconds": 0, "rows": []})
-            band["seconds"] += min(max(following["time"] - row["time"], 0), 0.5)
-            band["rows"].append(row)
-    return [{"rpm": rpm, "seconds": round(band["seconds"], 2), **{
-        label: round(sum(r[label] for r in band["rows"]) / len(band["rows"]), 1)
-        for label in ("load", "load_target", "map_psi")}} for rpm, band in sorted(bands.items())]
+def find_pulls(rows, pedal=90, seconds=1.5, gain=500):
+    """Stretches in one gear at full pedal that last and gain engine speed."""
+    found, current = [], []
+    for row in [*rows, None]:
+        on = row is not None and row["pedal"] > pedal and row["gear"] >= 1
+        if on and current and row["gear"] == current[-1]["gear"] and 0 <= row["time"] - current[-1]["time"] < 0.6:
+            current.append(row)
+            continue
+        if current and current[-1]["time"] - current[0]["time"] >= seconds \
+                and current[-1]["rpm"] - current[0]["rpm"] >= gain:
+            found.append(current)
+        current = [row] if on else []
+    return found
+
+
+def drops(pull, size=1.5, window=0.12, rest=0.4):
+    """When one cylinder falls behind the others. (cylinder, rpm, degrees) each."""
+    gaps = [[row[f"angle{c}"] - median(row[f"angle{k}"] for k in CYLINDERS) for c in CYLINDERS] for row in pull]
+    events = []
+    for c in CYLINDERS:
+        quiet = pull[0]["time"] + 0.3  # The step onto the pedal moves every angle.
+        for i, row in enumerate(pull):
+            if row["time"] < quiet:
+                continue
+            recent = [gaps[k][c - 1] for k in range(max(0, i - 5), i) if row["time"] - pull[k]["time"] <= window]
+            fall = max(recent, default=gaps[i][c - 1]) - gaps[i][c - 1]
+            if fall >= size:
+                events.append((c, row["rpm"], fall))
+                quiet = row["time"] + rest
+    return sorted(events, key=lambda e: e[1])
+
+
+def summary(pull):
+    events = drops(pull)
+    result = {"gear": round(pull[0]["gear"]), "from": pull[0]["rpm"], "to": pull[-1]["rpm"],
+              "seconds": pull[-1]["time"] - pull[0]["time"], "events": events,
+              "knock": sum(bool(row.get("knock")) for row in pull)}
+    for name in ("map", "air"):
+        if name in pull[0]:
+            result[name] = max(row[name] for row in pull)
+    if "iat" in pull[0]:
+        result["iat"] = (pull[0]["iat"], pull[-1]["iat"])
+    if "slot" in pull[0]:
+        result["slot"] = round(median(row["slot"] for row in pull))
+    if corrected := [c for c in CYLINDERS if f"corr{c}" in pull[0]]:
+        result["corr"] = {c: min(row[f"corr{c}"] for row in pull) for c in corrected}
+    return result
+
+
+def line(s):
+    text = f"gear {s['gear']}  {s['from']:5.0f}-{s['to']:<5.0f} {s['seconds']:4.1f} s"
+    if "slot" in s:
+        text = f"slot {s['slot']}  " + text
+    if "map" in s:
+        text += f"  MAP {s['map']:.2f} bar"
+    if "air" in s:
+        text += f"  air {s['air']:4.0f} kg/h"
+    if "iat" in s:
+        text += f"  IAT {s['iat'][0]:.0f}->{s['iat'][1]:.0f} C"
+    text += f"  drops {len(s['events'])}"
+    if s["events"]:
+        worst = max(s["events"], key=lambda e: e[2])
+        text += f", worst {worst[2]:.1f} deg cyl {worst[0]} at {worst[1]:.0f}"
+    if "corr" in s:
+        text += "  corr " + " ".join(f"{s['corr'][c]:.1f}" if c in s["corr"] else "-" for c in CYLINDERS)
+    return text + (f"  KNOCK FLAG {s['knock']}" if s["knock"] else "")
+
+
+def bands(pulls, gear, step=500):
+    """Averages by engine speed, for the shape of a curve."""
+    groups = {}
+    for pull in pulls:
+        for row in pull:
+            if round(row["gear"]) == gear:
+                groups.setdefault(int(row["rpm"] // step * step), []).append(row)
+    return [(rpm, {n: mean(r[n] for r in rows) for n in ("load", "map", "air") if all(n in r for r in rows)})
+            for rpm, rows in sorted(groups.items())]
 
 
 def main(argv=None):
-    parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("csv_file", type=Path)
-    parser.add_argument("--gear", type=int, default=3, choices=range(1, 7))
+    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    parser.add_argument("csv_files", type=Path, nargs="+")
+    parser.add_argument("--bands", type=int, choices=range(1, 7), metavar="GEAR", help="average by engine speed")
     args = parser.parse_args(argv)
-    try:
-        with args.csv_file.open(encoding="utf-8-sig", newline="") as stream:
-            rows, skipped = read(stream)
-    except (OSError, ValueError, csv.Error) as error:
-        print(f"Cannot read this log: {error}", file=sys.stderr)
-        return 2
-    print(f"gear {args.gear}, pedal above 95 %, {len(rows)} rows, {skipped} skipped")
-    print("  rpm  seconds   load  target  MAP psi")
-    for band in pulls(rows, args.gear):
-        print("{rpm:5} {seconds:8} {load:6} {load_target:7} {map_psi:8}".format(**band))
-    return 0
+    everything, failed = [], 0
+    for number, path in enumerate(args.csv_files, 1):
+        try:
+            with path.open(encoding="utf-8-sig", newline="") as stream:
+                rows, skipped = read(stream)
+        except (OSError, ValueError, csv.Error) as error:
+            reason = error.strerror if isinstance(error, OSError) else error
+            print(f"Log {number}: cannot read it. {reason}", file=sys.stderr)
+            failed += 1
+            continue
+        pulls = find_pulls(rows)
+        everything += pulls
+        print(f"Log {number}: {len(rows)} rows, {skipped} skipped, {len(pulls)} pulls")
+        for pull in pulls:
+            print("  " + line(summary(pull)))
+    seconds = sum(p[-1]["time"] - p[0]["time"] for p in everything)
+    if seconds:
+        events = [e for p in everything for e in drops(p)]
+        print(f"All: {len(everything)} pulls, {seconds:.0f} s, {len(events) / seconds * 10:.1f} drops in 10 s, by cylinder "
+              + " / ".join(str(sum(e[0] == c for e in events)) for c in CYLINDERS))
+    if args.bands:
+        for rpm, values in bands(everything, args.bands):
+            print(f"  {rpm:5} " + "  ".join(f"{k} {v:.4g}" for k, v in values.items()))
+    return 2 if failed else 0
 
 
 if __name__ == "__main__":

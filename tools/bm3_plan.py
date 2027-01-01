@@ -11,10 +11,20 @@ import tomllib
 
 GEAR_LIMITS = ("KF_MDKMAX_GANG_MOD1", "KF_MDKMAX_GANG_MOD2")
 ENGINE_LIMIT = "KL_MDKMX_ATL_HS"  # Maximum Torque Limit (6MT), shared by all slots
+# Pedal progression, moving and from standstill. 0 Comfort, 1 Sport, 2 Sport Plus. Shared.
+PEDALS = ("KF_PEDAL_{}", "KF_PEDAL_{}_ANF")
+PEDAL_TABLES = tuple(name.format(mode) for name in PEDALS for mode in range(3))
 SLOT_COUNT = "MAPSWITCH_MODES"
 ANTILAG = "ANTILAG_MAPACTIVATION"
 CONVERSION_CHANGES = {"KWBNMXALU"}  # Seen to differ right after BM3's own conversion, 2027-01-01
+# 550 Nm is BMW's own peak for this car and for the M2 CS, so the torque monitoring
+# tables stay stock. 350 kW is the project's limit. BMW rates the M2 CS at 331 kW.
+MAX_NM = 550
+MAX_KW = 350
 GEARS = range(1, 7)
+# The exhaust has no particulate filter and 200-cell catalysts. The owner keeps these
+# monitors, and the speed limiter, off in every map. Without that the car enters limp mode.
+HARDWARE_OFF = ("dpCelOff", "opfOff", "vmaxOff")
 GEAR_KEYS = dict(zip(GEARS, ("1st", "2nd", "3rd", "4th", "5th", "6th")))
 
 
@@ -36,7 +46,9 @@ def load_config(text):
         config = tomllib.loads(text)
     except tomllib.TOMLDecodeError as error:
         raise PlanError(f"Invalid TOML: {error}") from error
-    need(set(config) == {"name", "status", "base", "slot"}, "Expected name, status, base and slot.")
+    need({"name", "status", "base", "slot"} <= set(config) <= {"name", "status", "base", "slot", "pedal"},
+         "Expected name, status, base, slot and optionally pedal.")
+    need(config.get("pedal", "sport") == "sport", "pedal is sport or absent.")
     need(isinstance(config["name"], str) and re.fullmatch(r"[\w .-]{3,60}", config["name"]),
          "Expected a short map name.")
     need(config["status"] in ("draft", "approved"), "Status is draft or approved.")
@@ -44,11 +56,11 @@ def load_config(text):
     slots = config["slot"]
     need(isinstance(slots, list) and 1 <= len(slots) <= 4, "Expected one to four slots.")
     for index, slot in enumerate(slots, 1):
-        need(isinstance(slot, dict) and {"role"} <= set(slot) <= {"role", "torque_nm", "reduction_pct"},
+        need(isinstance(slot, dict) and {"role"} <= set(slot) <= {"role", "torque", "reduction_pct"},
              f"Slot {index}: unexpected fields.")
         need(isinstance(slot["role"], str) and slot["role"], f"Slot {index}: missing role.")
-        if "torque_nm" in slot:
-            check_torque(index, slot["torque_nm"])
+        if "torque" in slot:
+            check_torque(index, slot["torque"])
         cuts = slot.get("reduction_pct", {})
         need(isinstance(cuts, dict) and set(cuts) <= {f"gear{g}" for g in GEARS}
              and all(type(v) is int and v in range(0, 90, 5) for v in cuts.values()),
@@ -57,16 +69,17 @@ def load_config(text):
 
 
 def check_torque(index, curve):
-    need(isinstance(curve, dict) and set(curve) == {"rpm", *(f"gear{g}" for g in GEARS)},
-         f"Slot {index}: torque_nm needs rpm and gear1 to gear6.")
-    rpm = curve["rpm"]
+    name, shares = f"Slot {index}", {f"gear{g}" for g in GEARS}
+    need(isinstance(curve, dict) and {"rpm", "nm"} <= set(curve) <= {"rpm", "nm"} | shares,
+         f"{name}: torque takes rpm, nm and gear1 to gear6.")
+    rpm, values = curve["rpm"], curve["nm"]
     need(isinstance(rpm, list) and len(rpm) >= 2 and all(map(number, rpm))
-         and all(a < b for a, b in zip(rpm, rpm[1:])), f"Slot {index}: rpm must increase.")
-    for gear in GEARS:
-        values = curve[f"gear{gear}"]
-        need(isinstance(values, list) and len(values) == len(rpm)
-             and all(number(v) and v > 0 for v in values),
-             f"Slot {index}: gear{gear} needs one positive value per rpm point.")
+         and all(a < b for a, b in zip(rpm, rpm[1:])), f"{name}: rpm must increase.")
+    need(isinstance(values, list) and len(values) == len(rpm)
+         and all(number(v) and 0 < v <= MAX_NM for v in values),
+         f"{name}: expected one nm value per rpm point, up to {MAX_NM}.")
+    need(all(number(curve[g]) and 0.3 <= curve[g] <= 1 for g in shares & set(curve)),
+         f"{name}: a gear's share of the curve is 0.3 to 1.")
 
 
 def interpolate(xs, ys, x):
@@ -120,24 +133,46 @@ def slot_copy(tables, slot):
     return result
 
 
-def gear_rows(table, rows, curve, ceiling):
-    """Write gears 1 to 6. A value above the stock limit is refused, never clipped."""
+def torque(curve, gear, rpm):
+    value = interpolate(curve["rpm"], curve["nm"], rpm) * curve.get(f"gear{gear}", 1)
+    need(value <= MAX_NM and value * rpm / 9549 <= MAX_KW + 0.5,
+         f"Gear {gear} at {rpm:.0f} rpm: {value:.0f} Nm is above the project's limit.")
+    return value
+
+
+def gear_rows(table, rows, curve):
+    """Write gears 1 to 6. Neutral and unused rows keep their values."""
     rows = [list(row) for row in rows]
     for gear in GEARS:
         need(gear in table["v"], f"{table['name']}: gear {gear} is not on the axis.")
-        for column, rpm in enumerate(table["h"]):
-            value = interpolate(curve["rpm"], curve[f"gear{gear}"], rpm)
-            stock = min(value_at(limit, rpm, gear) for limit in ceiling)
-            need(value <= stock + 0.05, f"Gear {gear} at {rpm} rpm: {value:.0f} Nm is above the "
-                 f"stock limit of {stock:.0f} Nm. This tool only lowers torque.")
-            rows[table["v"].index(gear)][column] = quantize(table, value)
+        rows[table["v"].index(gear)] = [quantize(table, torque(curve, gear, rpm)) for rpm in table["h"]]
     return rows
+
+
+def engine_rows(config, stock):
+    """Open the shared 6MT limit only as far as the slots' own curves need."""
+    limit = find(stock["tables"], ENGINE_LIMIT)
+    curves = [slot["torque"] for slot in config["slot"] if "torque" in slot]
+    return [[quantize(limit, max([old, *(torque(c, g, rpm) for c in curves for g in GEARS)]))
+             for rpm, old in zip(limit["h"], limit["rows"][0])]]
+
+
+def pedal_rows(config, stock):
+    """Stock pedal curves, or Sport's curve in every drive mode, on each mode's own axis."""
+    tables = {name: find(stock["tables"], name) for name in PEDAL_TABLES}
+    wanted = {name: table["rows"] for name, table in tables.items()}
+    for name in PEDALS if config.get("pedal") else ():
+        sport = tables[name.format(1)]
+        for other in (name.format(0), name.format(2)):
+            wanted[other] = [[quantize(tables[other], value_at(sport, x, y)) for x in tables[other]["h"]]
+                             for y in tables[other]["v"]]
+    return wanted
 
 
 def check_base(tree, stock):
     """Refuse a map whose shared tables are not the stock ones."""
     drift = [name for name, table in stock["tables"].items()
-             if name in tree["tables"] and name not in (*GEAR_LIMITS, *CONVERSION_CHANGES)
+             if name in tree["tables"] and name not in (*GEAR_LIMITS, ENGINE_LIMIT, *PEDAL_TABLES, *CONVERSION_CHANGES)
              and ((table["h"], table["v"]) != (tree["tables"][name]["h"], tree["tables"][name]["v"])
                   or not same(table, table["rows"], tree["tables"][name]["rows"]))]
     need(not drift, "Not a clean copy of stock. These tables differ: " + ", ".join(sorted(drift)[:8]))
@@ -147,16 +182,16 @@ def target_tables(config, tree, stock):
     """Every table value the config demands, whether or not it differs today."""
     check_base(tree, stock)
     tables, slots = tree["tables"], config["slot"]
-    ceiling = [find(stock["tables"], name) for name in (*GEAR_LIMITS, ENGINE_LIMIT)]
     wanted = {SLOT_COUNT: [[len(slots)]], ANTILAG: [[0] * len(find(tables, ANTILAG)["rows"][0])],
-              **{name: find(stock["tables"], name)["rows"] for name in GEAR_LIMITS}}
+              **{name: find(stock["tables"], name)["rows"] for name in GEAR_LIMITS},
+              ENGINE_LIMIT: engine_rows(config, stock), **pedal_rows(config, stock)}
     for index in range(2, len(slots) + 1):
         wanted.update(slot_copy({**tables, **stock["tables"]}, index))
     for index, slot in enumerate(slots, 1):
-        if "torque_nm" in slot:
+        if "torque" in slot:
             for name in GEAR_LIMITS:
                 name += "" if index == 1 else f"_MAP{index}"
-                wanted[name] = gear_rows(tables[name], wanted[name], slot["torque_nm"], ceiling)
+                wanted[name] = gear_rows(tables[name], wanted[name], slot["torque"])
     return wanted
 
 
@@ -182,6 +217,8 @@ def target_settings(config, settings):
         wanted = {f"boostRedux{key}": cuts.get(f"gear{gear}", 0) for gear, key in GEAR_KEYS.items()}
         wanted["boostReduxEnabled"] = any(wanted.values())
         changed = {k: v for k, v in wanted.items() if plain(current.get(k)) != plain(v)}
+        if index == 1:
+            changed.update({k: True for k in HARDWARE_OFF if plain(current.get(k)) != "true"})
         # Unset is not off here: conversion enables AntiLag with default settings.
         if index == 1 and str(current.get("antiLagCustom")).lower() != "false":
             changed["antiLagCustom"] = "false"

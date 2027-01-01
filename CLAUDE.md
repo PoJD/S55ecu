@@ -37,8 +37,8 @@ informal, in masculine forms. He works from a phone. Never require a laptop.
 ```sh
 ./tools/setup_cloud.sh                    # once per cloud session
 .venv/bin/python tools/bm3.py login       # paste the link on standard input
-.venv/bin/python tools/bm3.py plan maps/road-v1.toml
-.venv/bin/python tools/bm3.py apply maps/road-v1.toml --approve PLAN_ID
+.venv/bin/python tools/bm3.py plan maps/road-v2.toml
+.venv/bin/python tools/bm3.py apply maps/road-v2.toml --approve PLAN_ID
 .venv/bin/python tools/bm3.py logout      # always, when the work is done
 ```
 

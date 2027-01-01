@@ -1,0 +1,52 @@
+# S55 Road v2. DRAFT, not approved and never uploaded.
+#
+# Four road characters in one map, chosen with the cruise buttons. All share BMW's
+# stock fuel, ignition, boost control, protection and burble tables, and one pedal. They
+# differ only in permitted clutch torque. The stock car has 550 Nm early and fades above 5,000 rpm.
+# These give back the top, as in BMW's M2 CS (550 Nm to 5,500 rpm, 331 kW), and three
+# of them trim the arrival of torque in the midrange.
+#
+# nm is the curve in Nm at the clutch. gearN is that gear's share of it, 1 if absent.
+# Limits enforced by the tool: 550 Nm and 350 kW.
+name = "S55 Road v2"
+status = "draft"
+base = "stock"
+
+# Stock gives Comfort and Sport Plus a lazier pedal than Sport. The owner changes the
+# engine mode to close the exhaust flaps and wants the same pedal in all modes and slots.
+pedal = "sport"
+
+# The daily choice. Builds from 450 Nm to 550 Nm, then holds 340 kW.
+[[slot]]
+role = "Road"
+[slot.torque]
+rpm = [1500, 2500, 3000, 3500, 4000, 4500, 5000, 5500, 6000, 6500, 7000, 7500]
+nm  = [ 430,  450,  470,  490,  510,  530,  545,  550,  541,  499,  463,  432]
+gear1 = 0.78
+gear2 = 0.90
+
+# The published figures of the M2 CS in every gear. The strongest midrange of the four.
+[[slot]]
+role = "CS"
+[slot.torque]
+rpm = [1500, 5500, 6000, 6500, 7000, 7500]
+nm  = [ 550,  550,  526,  486,  451,  421]
+
+# Nearest to a naturally aspirated engine. Least midrange, most at the top, 350 kW.
+[[slot]]
+role = "Linear"
+[slot.torque]
+rpm = [1500, 2500, 3000, 3500, 4000, 4500, 5000, 5500, 6000, 6500, 7000, 7500]
+nm  = [ 380,  400,  420,  445,  470,  495,  520,  540,  550,  514,  477,  445]
+gear1 = 0.80
+gear2 = 0.92
+
+# Road with more taken out of the first three gears.
+[[slot]]
+role = "Road, more grip"
+[slot.torque]
+rpm = [1500, 2500, 3000, 3500, 4000, 4500, 5000, 5500, 6000, 6500, 7000, 7500]
+nm  = [ 430,  450,  470,  490,  510,  530,  545,  550,  541,  499,  463,  432]
+gear1 = 0.65
+gear2 = 0.78
+gear3 = 0.90

@@ -5,17 +5,30 @@ from the BM3 account, **L** a log from that account. Originals stay private.
 
 ## Car (O)
 
-November 2019 M2 Competition, six-speed manual, about 53,000 km. Annual oil changes.
+November 2019 M2 Competition, six-speed manual, 55,800 km in September 2026. Fuel is 100 RON.
+Dates and distances are from the owner's service records.
 
-- Tuned at about 23,000 km. The original clutch slipped about 20,000 km later.
-- SPEC twin-disc clutch and single-mass flywheel. Two-pin crank hub after a slip of two
-  teeth, without valve contact. No compression figures.
+| When | km | Work |
+|---|---:|---|
+| Feb and May 2020 | | Remus exhaust, then mid pipe |
+| Aug 2020 | 18,300 | Charge pipes, plugs, lambda sensors |
+| Sep 2020 | | BM3 CS+ map. Stage 1 and 2 were also tried in 2020 |
+| Oct 2020 | 23,500 | Downpipes. No OPF, 200-cell catalysts |
+| Nov 2020 to Nov 2021 | | Custom tune |
+| Jun 2022 | 42,000 | Plugs |
+| Oct 2022 | 45,000 | SPEC clutch after the original slipped, fuel pressure sensor |
+| Jul 2023 | 47,300 | Crank hub, timing, VANOS, compression test, Eventuri charge pipes and intake |
+| Jul 2026 | | Oil and filters, as every year |
+
+- **The current map was last changed in 2021, before the Eventuri parts.** It was flashed again
+  after they were fitted, without a log.
+- With this exhaust the catalyst and OPF monitors must be off, or the car goes into limp mode.
+- The crank hub had slipped two teeth, without valve contact. The compression result is not
+  on file.
 - Stock turbochargers. The mechanic heard louder whistling. Shaft play was not checked.
-- Sport catalysts, carbon charge pipes and an Eventuri intake, all fitted after the tune.
-- Fuel is 100 RON. Occasional jerk at light throttle, onset unknown.
+- Occasional jerk at light throttle, onset unknown.
 
-He drives slot 3 most. It still hits too hard in the midrange and spins the wheels, even
-in third.
+The tuned car kicks in the midrange and spins its wheels below fourth gear. Stock did not.
 
 ## Dyno (D)
 
@@ -49,23 +62,43 @@ Three-slot CustomROM 1.2 by a professional tuner, last saved 2021-11-01, last fl
 - The reported 30 and 10 % reductions apply to slot 1 only. The map's own description says
   30-15-0. Slot 3, the one he drives, has none.
 - The pedal table for a manual car differs from stock only at small pedal and low speed.
+- **Protection is loosened against stock.** The load monitor table is zeroed, as PTF's own
+  table description suggests for higher output. The exhaust temperature limit is 1,100 instead
+  of 1,000 C. Filling is no longer reduced for ignition retard, and only above 95 C intake
+  temperature instead of 65 C.
 
 ## Logs (L)
 
-67 logs. The newest is from 2021-09-22, before the current revision. None has the map slot,
-individual ignition corrections or clutch torque. The tuner correspondence ties the two
-logs of 2021-09-19 to slot 3 of an earlier revision.
+67 logs from October 2020 to September 2021, all read. None has the map slot, individual
+ignition corrections or clutch torque, and none is from stock, the CS+ map or the current
+revision. The tuner correspondence ties the two logs of 2021-09-19 to slot 3 of an earlier
+revision.
 
-Third gear, full throttle, one of those two, from `tools/bm3_log.py`:
+Average of the last six pulls and of Stage 1 (93 octane), from `tools/bm3_log.py`:
 
-| rpm | 2,500 | 3,000 | 3,500 | 4,000 | 5,000 | 5,500 | 6,000 | 6,500 |
-|---|---:|---:|---:|---:|---:|---:|---:|---:|
-| Actual load, % | 52 | 79 | 89 | 90 | 93 | 96 | 86 | 85 |
-| MAP, psi | 5 | 15 | 18 | 18 | 19 | 22 | 19 | 20 |
+| rpm | 2,500 | 3,000 | 3,500 | 4,000 | 5,000 | 6,000 | 7,000 |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| Last tune, third gear, MAP bar | 1.4 | 2.0 | 2.3 | 2.2 | 2.3 | 2.4 | 2.3 |
+| Last tune, air kg/h | 435 | 735 | 897 | 1,016 | 1,282 | 1,433 | 1,432 |
+| Stage 1, fourth gear, MAP bar | 1.6 | 2.4 | 2.3 | 2.3 | 2.5 | 2.4 | 2.3 |
+| Stage 1, air kg/h | 507 | 822 | 958 | 1,093 | 1,420 | 1,456 | 1,479 |
 
-Load rises by about 70 % in roughly a second between the 2,500 and 3,500 bands, then stays
-almost level and falls after 6,000. That matches the complaint: a sudden midrange and little
-build-up after it. Load is not torque, and these pulls say nothing about today's hardware.
+Boost is complete by about 3,000 to 3,500 rpm and then level. That is the kick both share.
+
+Ignition drops of a single cylinder, 1.5 degrees or more, in full-throttle pulls:
+
+| Map | Pulls | Seconds | Drops in 10 s |
+|---|---:|---:|---:|
+| Stage 1, 91 octane | 6 | 50 | 7.0 |
+| Stage 1, 93 octane | 10 | 53 | 8.9 |
+| First custom tune | 71 | 345 | 4.3 |
+| Daily tune | 13 | 54 | 3.0 |
+| CustomROM, first | 4 | 17 | 6.6 |
+| CustomROM, last logged | 6 | 32 | 3.4 |
+
+Most are above 6,000 rpm, up to about 4 degrees, and the knock flag was set in some. Cylinder 4
+has the most in total. Long pulls in fourth have more than third. This is an indirect sign of
+knock control at work and not proof of knock or damage.
 
 ## Converted stock copy (M)
 

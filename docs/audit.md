@@ -7,10 +7,11 @@ review to `docs/audit/A001-topic.md` and up.
 
 1. **The gate**, `tools/bm3_session.py`. Can any request reach BM3 that is neither a listed
    read nor the one armed write? Can anything lead to a flash, export, transfer or delete?
-2. **The planner**, `tools/bm3_plan.py`. Can a value above the stock limit, a wrong slot, a
+2. **The planner**, `tools/bm3_plan.py`. Can a value above 550 Nm or 350 kW, a wrong slot, a
    tuner's map or an axis change get into a plan? Does verification catch every difference?
-3. **Road v1** and its reasoning in the [plan](plan.md). Is a torque limit the right control?
-   Is a stock base sound with this hardware?
+3. **Road v2** and its reasoning in the [plan](plan.md). Is a torque limit the right control?
+   Is a stock base sound with this hardware? Is raising only
+   the shared 6MT limit enough? Does the shared Sport pedal agree with torque monitoring?
 4. **Privacy.** Anything in the tree or history that identifies the owner, the car or the
    account, or reproduces a tuner's work?
 
