@@ -11,6 +11,9 @@ Stav k 1. 1. 2027 — první externí audit čeká na zadání. Codex spravuje o
 
 ## První kontrolní otázky
 
+- Souhlasí přiřazení grafů D1 a D2 s [technickým profilem](podklady.md)? Zůstává slot 3 bez měření na brzdě?
+- Rozlišuje [plán](plan.md) preferovaný slot 3 od požadovaného ještě plynulejšího projevu?
+- Zůstávají hlášené redukce podle převodu oddělené od měřeného momentu a nastavení jednotlivých slotů?
 - Lze testy zopakovat bez soukromých souborů a síťového připojení?
 - Je rozlišena hlavička CSV, přítomnost použitelných vzorků a skutečný diagnostický závěr?
 - Dokáže nástroj odlišit souhrnnou korekci od jednotlivých válců a nezaměnit běžný předstih za korekci?
