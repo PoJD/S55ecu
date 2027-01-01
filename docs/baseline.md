@@ -35,6 +35,12 @@ The owner explicitly identified D2 as the higher, current version. D2 exceeds D1
 
 **V1.** The owner describes slots 1 and 2 as having the same high output, with burbles off and on respectively. Slot 3 feels similar to a CS calibration. The owner estimates about 350 kW and reports that the sport display peaks near 80 kW. Both figures remain unverified.
 
+### Map comparison (2027-01-01)
+
+The owner supplied the BM3 map details for the stock-derived CustomROM copy and the three-slot Jordan tune. All four displayed fields match exactly across the two map records (ROM, bootloader, software and calibration ID). BM3 lists the converted copy as never flashed.
+
+This comparison covers map metadata only. It cannot verify the software currently installed in the DME, the values in individual tables, the number of enabled slots on the copy or its suitability for this car. Keep the converted copy as an offline reference. For the next comparison, use the existing Jordan slot 3 as the drivability baseline and record its gear reductions separately from the other slots.
+
 ## Service history and observations (V1)
 
 | Approximate mileage | Initial owner account |
