@@ -439,3 +439,79 @@ Read live, read-only, after the last save, and compared with BM3's own clean con
 
 The description (A001-2) now names all four switches in BM3 too. The owner approved that plan, and
 the readback found no other change. **Nothing is left on the maintainer's side. Ready for retest 2.**
+
+---
+
+## Codex independent retest 2 · 2027-01-02
+
+**A001 remains OPEN for the new datalog findings below. First flash and full
+load remain on HOLD.** The operational evidence listed below is still
+outstanding. This review grants no approval for an account write or a flash.
+
+I reviewed `main` through `2e4dd25d8796f5c98f4f837a34d31d85c8eef93d`,
+including `ddc8db3` (tools), `b4d0b38` (procedure and disclosure), `6722bb2`
+(comparison), `098ba22` (description)
+and `2e4dd25` (log retrieval and calm driving). The Road v2 TOML is unchanged since
+the original review. Manufacturer references are those checked on 2027-01-02
+above, particularly PTF rev 8, Battery Charge Issues, manual v3.1.1 rev 6
+§§12.5–6 and 14.1, CustomROM rev 23, Map Switching, and S55 rev 44, RAM channels.
+
+All 52 tests passed via `./tools/setup_cloud.sh`. I also repeated the residual
+cases from retest 1 with the updated synthetic fixture. Use its test vehicle on
+the target, `KF_ZW_PF1` for the slot family and the 7,500 rpm control endpoint
+described above. The unmodified control passed. All account operations were
+mocked. I had no access to the private maps, phone copy, vehicle or original logs.
+
+| ID | Independent disposition |
+|---|---|
+| A001-1 | Owner risk decision recorded. A full indicator and the three-minute check in plan §3 cannot establish sustained programming power. PTF's external supply recommendation stands. Battery condition, bus isolation, recovery readiness and an explicitly satisfactory old-map log still need confirmation. |
+| A001-2 | Disclosure addressed. The changelog and plan name the catalyst and OPF monitors, speed limiter and cold-start noise setting. The saved description and absence of other changes are maintainer-reported. |
+| A001-3 | Residuals fixed in the tested inventory. The planner rejected a missing shared table, a missing slot member, all three missing copies together, changed slot scale, changed shared units, shifted axis and duplicate gear. A synthetic comparison counted a changed editable definition and a changed, added and removed Related entry correctly. Check coverage counts even when zero differences are reported. |
+| A001-4 | Both counterexamples now fail. The shared-only coarse scale gives a rejected 552 Nm cell and the sparse case a rejected 351.9 kW peak. The shared limit allows an existing higher stock value. The effective 550 Nm and 350.5 kW checks through 7,450 rpm depend on the assumed table interaction and interpolation. Actual output remains unmeasured. |
+| A001-5 | Transfer accepted to [S00–S03](../design.md#findings). Torque delivery, compressor margin, pedal response and supervision on this hardware remain unverified. Keep the mechanical and logging conditions below. |
+| A001-6 | Procedure addressed. Plan §3 requires a satisfactory review before the flash. Apply the explicit Part 2 pass criteria to the wait in §5 and every subsequent review. A reply alone is insufficient. Both banks must track lambda targets. Missing, implausible or interrupted evidence cannot pass. |
+| A001-7 | Timing fixed. Removing 20 interior rows at 40% pedal reports 1.05 s with zero pulls. Two 40-row segments remain correctly separated by slot. Missing knock data remains explicitly unlogged. |
+| A001-8 | Documented trust limitation retained. A request without an armed plan failed with zero mock transport calls. A local process can still supply a matching plan and ID without proving owner consent. Each write requires the owner's separate approval of that exact plan. |
+| A001-9 | Both missing-vehicle inventories now fail. A conflicting tuner or vehicle on the new copy stopped after the simulated conversion, before rename. Changing destination, revision or ROM gave distinct plan IDs. Concurrent changes remain possible between checking and saving. |
+| A001-10 | Documented browser limitation retained. No direct flash operation was found. A redirect can be detected after dispatch and sign-in hosts remain reachable. The gate cannot guarantee prevention of every unapproved request. |
+| A001-11 | Prior disposition stands. The five intervening commits add no session trailers or personal author email. Historical exposure remains as recorded. |
+
+For A001-3 the maintainer reports complete coverage against a clean conversion,
+5,023 unchanged non-editable tables and exactly 51 planned changes among 875
+editable tables (12 shared and 39 slot-specific). This addresses the requested
+coverage report. Independent confirmation of the private revision and the copy
+on the phone remains unavailable. Reconcile the intended revision before use.
+
+### New evidence on the pre-flash log workflow in `2e4dd25`
+
+**A001-12 · Open · Log identity and completeness, `tools/bm3.py:162–175`.**
+The command can silently omit a distinct log. In an empty temporary directory,
+mock two list entries with different synthetic IDs and the same creation second.
+Expect two downloads or an explicit ambiguity. The command fetched only the
+first CSV, printed one new log and returned success. The filename discards
+fractional seconds and the offset. An existing file with the same timestamp
+also suppresses a fetch without checking its identity or completeness. Actual
+timestamp collisions in the account are unknown. Before relying on the baseline,
+confirm the correct run and complete contents independently. Retest with two
+distinct entries and a repeat download that should add nothing.
+
+**A001-13 · Open · Local log privacy, `tools/bm3.py:163–173`.**
+With an existing 0755 output directory and umask 0022, a synthetic download
+created a 0644 CSV. Other local users with directory access could read it.
+The default umask here is 0077 and a newly created folder requests 0700.
+The exposure depends on the environment. The repository destination check
+still holds and I observed no public disclosure. Expect private files even in
+an existing directory. Retest under a permissive umask.
+
+**A001-6/7 · Interpretation of the new summary, `tools/bm3_calm.py:90–110`.**
+Alternating bank 1 lambda between 85% and 115% of target in the steady driving
+fixture produced a displayed mean error of +0.0%. This is a correct mean.
+It cannot demonstrate tracking. Retain the sample-level review of both banks
+required by the plan and `docs/log-review.md`.
+
+**Remaining decisions.** Keep first flash on hold pending the checks in A001-1
+and revision confirmation. Keep full load separately on hold pending inspection
+of both turbochargers, satisfactory calm-drive evidence and staged review at a
+controlled facility. Retest A001-12 and A001-13 after the maintainer responds.
+The owner's decisions and the maintainer's reported results do not establish
+vehicle readiness.
