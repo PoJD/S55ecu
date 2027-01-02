@@ -12,9 +12,13 @@ does that in the BM3 app.
 **Status, 2027-01-02.** [Road v2](docs/design.md) is complete in the owner's account and read
 back. **It is not flashed yet, so nobody has driven it.**
 
-**Want to try it?** With the same car, a manual M2 Competition: [Trying these maps on your own
-car](docs/own-car.md). With a DCT or another S55: [Another car](docs/another-car.md), which also says
-what we need to add yours. All of it is an experiment at your own risk, without warranty.
+[![Torque of the four maps against stock](docs/images/torque.svg)](docs/maps-vs-stock.md)
+
+**Want to try it?** All of it is a private experiment at your own risk. We guarantee nothing.
+
+- The same car, a manual M2 Competition, and our maps as they are: [Quick start](docs/quick-start.md).
+- With your own values, or by hand: [Your own car](docs/own-car.md).
+- A DCT or another S55: [Another car](docs/another-car.md), which also says what we need to add yours.
 
 | Read | For |
 |---|---|
@@ -26,7 +30,9 @@ what we need to add yours. All of it is an experiment at your own risk, without 
 | [Sources](docs/sources.md) | What PTF and BMW document, and where BM3 differs |
 | [Tools](tools/README.md) | How the code works and what it refuses |
 | [Audit](docs/audit.md) | Independent review |
-| [Your own car](docs/own-car.md) | For others with the same car, from clone to first log |
+| [Maps against stock](docs/maps-vs-stock.md) | What each map changes, in pictures |
+| [Quick start](docs/quick-start.md) | The same car, our values, the shortest way |
+| [Your own car](docs/own-car.md) | The same car, your values, every step explained |
 | [Another car](docs/another-car.md) | DCT and the rest: check it yourself, then a pull request |
 
 Claude maintains the project under [CLAUDE.md](CLAUDE.md). Codex audits it under

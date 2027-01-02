@@ -43,6 +43,7 @@ GEAR_KEYS = dict(enumerate(("1st", "2nd", "3rd", "4th", "5th", "6th"), 1))
 CARS = Path(__file__).resolve().parent.parent / "cars"
 CAR_FIELDS = {"name": str, "status": str, "evidence": str, "engine_type": str, "transmission": str, "chassis": str,
               "stock_rom": str, "gears": int, "engine_limit": str, "stock_nm": int, "red_line": int,
+              "bmw_nm": int, "bmw_nm_rpm": list, "bmw_kw": int, "bmw_kw_rpm": list,
               "conversion_axes": list, "conversion_missing": list}
 
 
@@ -77,6 +78,9 @@ def load_car(name, folder=CARS):
     need(car["status"] in ("candidate", "readback", "driven"), "A car's status is candidate, readback or driven.")
     need(all(car[k] for k in ("engine_type", "transmission", "chassis", "stock_rom")), "A car's profile has an empty field.")
     need(car["status"] == "candidate" or (car["name"] and car["evidence"]), "A confirmed car needs a name and evidence.")
+    need(all(len(car[k]) == 2 and all(type(v) is int for v in car[k]) for k in ("bmw_nm_rpm", "bmw_kw_rpm"))
+         and (car["status"] == "candidate" or (300 <= car["bmw_nm"] <= 700 and 200 <= car["bmw_kw"] <= 400)),
+         "bmw_nm and bmw_kw are BMW's published figures, each with the two engine speeds of its range.")
     need(car["gears"] in (6, 7) and 6000 <= car["red_line"] <= 8000, "A car has 6 or 7 gears and a red line of 6,000 to 8,000 rpm.")
     need(re.fullmatch(r"KL_MDKMX_ATL_\w+", car["engine_limit"]), "engine_limit is a Maximum Torque Limit table.")
     return car
@@ -573,7 +577,7 @@ def draft_car(found, stock, copy=None):
         axes = sorted(n for n in tables.keys() & copy["tables"].keys()
                       if [tables[n][k] for k in "hv"] != [copy["tables"][n][k] for k in "hv"])
     fields = {"name": "", "status": "candidate", "evidence": "", **found, "gears": 6 if found["transmission"] == "Manual" else 7,
-              "engine_limit": engine, "stock_nm": round(top), "red_line": round(max(map(max, find(tables, "KWBNMXALU")["rows"]))),
+              "engine_limit": engine, "stock_nm": round(top), "bmw_nm": 0, "bmw_nm_rpm": [0, 0], "bmw_kw": 0, "bmw_kw_rpm": [0, 0], "red_line": round(max(map(max, find(tables, "KWBNMXALU")["rows"]))),
               "conversion_axes": list(axes), "conversion_missing": list(missing)}
     notes = [f"The gear tables have rows up to {gears:g}.",
              "Maximum torque limits in this map: " + ", ".join(sorted(n for n in tables if n.startswith("KL_MDKMX_ATL_")))]

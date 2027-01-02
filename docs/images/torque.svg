@@ -1,0 +1,105 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 1312" width="720" height="1312" font-family="system-ui, sans-serif" role="img" aria-label="Permitted torque at the clutch">
+<rect width="720" height="1312" fill="#ffffff"/>
+<text x="20" y="38" font-size="27" fill="#191919" font-weight="600">Permitted torque at the clutch</text>
+<text x="20" y="68" font-size="19" fill="#666666" >Highest gears. Stock as BMW publishes it. Limits, not dyno results.</text>
+<text x="20" y="134" font-size="22" fill="#191919" font-weight="600">Map 1: Road</text>
+<line x1="460" y1="127" x2="494" y2="127" stroke="#8a8a8a" stroke-width="4" />
+<text x="502" y="134" font-size="20" fill="#666666" >stock</text>
+<line x1="574" y1="127" x2="608" y2="127" stroke="#257de0" stroke-width="4" />
+<text x="616" y="134" font-size="20" fill="#666666" >this map</text>
+<line x1="74" y1="368.0" x2="700" y2="368.0" stroke="#e4e4e4"/>
+<text x="64" y="374" font-size="18" fill="#666666" text-anchor="end">350</text>
+<line x1="74" y1="326.0" x2="700" y2="326.0" stroke="#e4e4e4"/>
+<text x="64" y="332" font-size="18" fill="#666666" text-anchor="end">400</text>
+<line x1="74" y1="284.0" x2="700" y2="284.0" stroke="#e4e4e4"/>
+<text x="64" y="290" font-size="18" fill="#666666" text-anchor="end">450</text>
+<line x1="74" y1="242.0" x2="700" y2="242.0" stroke="#e4e4e4"/>
+<text x="64" y="248" font-size="18" fill="#666666" text-anchor="end">500</text>
+<line x1="74" y1="200.0" x2="700" y2="200.0" stroke="#e4e4e4"/>
+<text x="64" y="206" font-size="18" fill="#666666" text-anchor="end">550</text>
+<line x1="74" y1="158.0" x2="700" y2="158.0" stroke="#e4e4e4"/>
+<text x="64" y="164" font-size="18" fill="#666666" text-anchor="end">600</text>
+<text x="144" y="394" font-size="18" fill="#666666" text-anchor="middle">3,000</text>
+<text x="283" y="394" font-size="18" fill="#666666" text-anchor="middle">4,000</text>
+<text x="422" y="394" font-size="18" fill="#666666" text-anchor="middle">5,000</text>
+<text x="561" y="394" font-size="18" fill="#666666" text-anchor="middle">6,000</text>
+<text x="700" y="394" font-size="18" fill="#666666" text-anchor="end">7,000 rpm</text>
+<text x="80" y="154" font-size="18" fill="#666666" >Nm</text>
+<polyline points="74.0,200.0 87.9,200.0 101.8,200.0 115.7,200.0 129.6,200.0 143.6,200.0 157.5,200.0 171.4,200.0 185.3,200.0 199.2,200.0 213.1,200.0 227.0,200.0 240.9,200.0 254.8,200.0 268.8,200.0 282.7,200.0 296.6,200.0 310.5,200.0 324.4,200.0 338.3,200.0 352.2,200.0 366.1,200.0 380.0,200.0 394.0,200.0 407.9,200.0 421.8,200.0 435.7,200.0 449.6,200.0 463.5,204.9 477.4,213.4 491.3,221.6 505.2,229.4 519.2,237.0 533.1,244.3 547.0,251.4 560.9,258.3 574.8,264.9 588.7,271.3 602.6,277.5 616.5,283.5 630.4,289.3 644.4,295.0 658.3,300.4 672.2,305.8 686.1,310.9 700.0,315.9" fill="none" stroke="#8a8a8a" stroke-width="3.5" stroke-linejoin="round" stroke-linecap="round"/>
+<polyline points="74.0,284.0 87.9,280.6 101.8,277.3 115.7,273.9 129.6,270.6 143.6,267.2 157.5,263.8 171.4,260.5 185.3,257.1 199.2,253.8 213.1,250.4 227.0,247.0 240.9,243.7 254.8,240.3 268.8,237.0 282.7,233.6 296.6,230.2 310.5,226.9 324.4,223.5 338.3,220.2 352.2,216.8 366.1,214.3 380.0,211.8 394.0,209.2 407.9,206.7 421.8,204.2 435.7,203.4 449.6,202.5 463.5,201.7 477.4,200.8 491.3,200.0 505.2,201.5 519.2,203.0 533.1,204.5 547.0,206.0 560.9,207.6 574.8,214.6 588.7,221.7 602.6,228.7 616.5,235.8 630.4,242.8 644.4,248.9 658.3,254.9 672.2,261.0 686.1,267.0 700.0,273.1" fill="none" stroke="#257de0" stroke-width="3.5" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="20" y="434" font-size="22" fill="#191919" font-weight="600">Map 2: CS</text>
+<line x1="460" y1="427" x2="494" y2="427" stroke="#8a8a8a" stroke-width="4" />
+<text x="502" y="434" font-size="20" fill="#666666" >stock</text>
+<line x1="574" y1="427" x2="608" y2="427" stroke="#257de0" stroke-width="4" />
+<text x="616" y="434" font-size="20" fill="#666666" >this map</text>
+<line x1="74" y1="668.0" x2="700" y2="668.0" stroke="#e4e4e4"/>
+<text x="64" y="674" font-size="18" fill="#666666" text-anchor="end">350</text>
+<line x1="74" y1="626.0" x2="700" y2="626.0" stroke="#e4e4e4"/>
+<text x="64" y="632" font-size="18" fill="#666666" text-anchor="end">400</text>
+<line x1="74" y1="584.0" x2="700" y2="584.0" stroke="#e4e4e4"/>
+<text x="64" y="590" font-size="18" fill="#666666" text-anchor="end">450</text>
+<line x1="74" y1="542.0" x2="700" y2="542.0" stroke="#e4e4e4"/>
+<text x="64" y="548" font-size="18" fill="#666666" text-anchor="end">500</text>
+<line x1="74" y1="500.0" x2="700" y2="500.0" stroke="#e4e4e4"/>
+<text x="64" y="506" font-size="18" fill="#666666" text-anchor="end">550</text>
+<line x1="74" y1="458.0" x2="700" y2="458.0" stroke="#e4e4e4"/>
+<text x="64" y="464" font-size="18" fill="#666666" text-anchor="end">600</text>
+<text x="144" y="694" font-size="18" fill="#666666" text-anchor="middle">3,000</text>
+<text x="283" y="694" font-size="18" fill="#666666" text-anchor="middle">4,000</text>
+<text x="422" y="694" font-size="18" fill="#666666" text-anchor="middle">5,000</text>
+<text x="561" y="694" font-size="18" fill="#666666" text-anchor="middle">6,000</text>
+<text x="700" y="694" font-size="18" fill="#666666" text-anchor="end">7,000 rpm</text>
+<text x="80" y="454" font-size="18" fill="#666666" >Nm</text>
+<polyline points="74.0,500.0 87.9,500.0 101.8,500.0 115.7,500.0 129.6,500.0 143.6,500.0 157.5,500.0 171.4,500.0 185.3,500.0 199.2,500.0 213.1,500.0 227.0,500.0 240.9,500.0 254.8,500.0 268.8,500.0 282.7,500.0 296.6,500.0 310.5,500.0 324.4,500.0 338.3,500.0 352.2,500.0 366.1,500.0 380.0,500.0 394.0,500.0 407.9,500.0 421.8,500.0 435.7,500.0 449.6,500.0 463.5,504.9 477.4,513.4 491.3,521.6 505.2,529.4 519.2,537.0 533.1,544.3 547.0,551.4 560.9,558.3 574.8,564.9 588.7,571.3 602.6,577.5 616.5,583.5 630.4,589.3 644.4,595.0 658.3,600.4 672.2,605.8 686.1,610.9 700.0,615.9" fill="none" stroke="#8a8a8a" stroke-width="3.5" stroke-linejoin="round" stroke-linecap="round"/>
+<polyline points="74.0,500.0 87.9,500.0 101.8,500.0 115.7,500.0 129.6,500.0 143.6,500.0 157.5,500.0 171.4,500.0 185.3,500.0 199.2,500.0 213.1,500.0 227.0,500.0 240.9,500.0 254.8,500.0 268.8,500.0 282.7,500.0 296.6,500.0 310.5,500.0 324.4,500.0 338.3,500.0 352.2,500.0 366.1,500.0 380.0,500.0 394.0,500.0 407.9,500.0 421.8,500.0 435.7,500.0 449.6,500.0 463.5,500.0 477.4,500.0 491.3,500.0 505.2,504.0 519.2,508.1 533.1,512.1 547.0,516.1 560.9,520.2 574.8,526.9 588.7,533.6 602.6,540.3 616.5,547.0 630.4,553.8 644.4,559.6 658.3,565.5 672.2,571.4 686.1,577.3 700.0,583.2" fill="none" stroke="#257de0" stroke-width="3.5" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="20" y="734" font-size="22" fill="#191919" font-weight="600">Map 3: Linear</text>
+<line x1="460" y1="727" x2="494" y2="727" stroke="#8a8a8a" stroke-width="4" />
+<text x="502" y="734" font-size="20" fill="#666666" >stock</text>
+<line x1="574" y1="727" x2="608" y2="727" stroke="#257de0" stroke-width="4" />
+<text x="616" y="734" font-size="20" fill="#666666" >this map</text>
+<line x1="74" y1="968.0" x2="700" y2="968.0" stroke="#e4e4e4"/>
+<text x="64" y="974" font-size="18" fill="#666666" text-anchor="end">350</text>
+<line x1="74" y1="926.0" x2="700" y2="926.0" stroke="#e4e4e4"/>
+<text x="64" y="932" font-size="18" fill="#666666" text-anchor="end">400</text>
+<line x1="74" y1="884.0" x2="700" y2="884.0" stroke="#e4e4e4"/>
+<text x="64" y="890" font-size="18" fill="#666666" text-anchor="end">450</text>
+<line x1="74" y1="842.0" x2="700" y2="842.0" stroke="#e4e4e4"/>
+<text x="64" y="848" font-size="18" fill="#666666" text-anchor="end">500</text>
+<line x1="74" y1="800.0" x2="700" y2="800.0" stroke="#e4e4e4"/>
+<text x="64" y="806" font-size="18" fill="#666666" text-anchor="end">550</text>
+<line x1="74" y1="758.0" x2="700" y2="758.0" stroke="#e4e4e4"/>
+<text x="64" y="764" font-size="18" fill="#666666" text-anchor="end">600</text>
+<text x="144" y="994" font-size="18" fill="#666666" text-anchor="middle">3,000</text>
+<text x="283" y="994" font-size="18" fill="#666666" text-anchor="middle">4,000</text>
+<text x="422" y="994" font-size="18" fill="#666666" text-anchor="middle">5,000</text>
+<text x="561" y="994" font-size="18" fill="#666666" text-anchor="middle">6,000</text>
+<text x="700" y="994" font-size="18" fill="#666666" text-anchor="end">7,000 rpm</text>
+<text x="80" y="754" font-size="18" fill="#666666" >Nm</text>
+<polyline points="74.0,800.0 87.9,800.0 101.8,800.0 115.7,800.0 129.6,800.0 143.6,800.0 157.5,800.0 171.4,800.0 185.3,800.0 199.2,800.0 213.1,800.0 227.0,800.0 240.9,800.0 254.8,800.0 268.8,800.0 282.7,800.0 296.6,800.0 310.5,800.0 324.4,800.0 338.3,800.0 352.2,800.0 366.1,800.0 380.0,800.0 394.0,800.0 407.9,800.0 421.8,800.0 435.7,800.0 449.6,800.0 463.5,804.9 477.4,813.4 491.3,821.6 505.2,829.4 519.2,837.0 533.1,844.3 547.0,851.4 560.9,858.3 574.8,864.9 588.7,871.3 602.6,877.5 616.5,883.5 630.4,889.3 644.4,895.0 658.3,900.4 672.2,905.8 686.1,910.9 700.0,915.9" fill="none" stroke="#8a8a8a" stroke-width="3.5" stroke-linejoin="round" stroke-linecap="round"/>
+<polyline points="74.0,926.0 87.9,922.6 101.8,919.3 115.7,915.9 129.6,912.6 143.6,909.2 157.5,905.0 171.4,900.8 185.3,896.6 199.2,892.4 213.1,888.2 227.0,884.0 240.9,879.8 254.8,875.6 268.8,871.4 282.7,867.2 296.6,863.0 310.5,858.8 324.4,854.6 338.3,850.4 352.2,846.2 366.1,842.0 380.0,837.8 394.0,833.6 407.9,829.4 421.8,825.2 435.7,821.8 449.6,818.5 463.5,815.1 477.4,811.8 491.3,808.4 505.2,806.7 519.2,805.0 533.1,803.4 547.0,801.7 560.9,800.0 574.8,806.0 588.7,812.1 602.6,818.1 616.5,824.2 630.4,830.2 644.4,836.5 658.3,842.7 672.2,848.9 686.1,855.1 700.0,861.3" fill="none" stroke="#257de0" stroke-width="3.5" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="20" y="1034" font-size="22" fill="#191919" font-weight="600">Map 4: Road, more grip</text>
+<line x1="460" y1="1027" x2="494" y2="1027" stroke="#8a8a8a" stroke-width="4" />
+<text x="502" y="1034" font-size="20" fill="#666666" >stock</text>
+<line x1="574" y1="1027" x2="608" y2="1027" stroke="#257de0" stroke-width="4" />
+<text x="616" y="1034" font-size="20" fill="#666666" >this map</text>
+<line x1="74" y1="1268.0" x2="700" y2="1268.0" stroke="#e4e4e4"/>
+<text x="64" y="1274" font-size="18" fill="#666666" text-anchor="end">350</text>
+<line x1="74" y1="1226.0" x2="700" y2="1226.0" stroke="#e4e4e4"/>
+<text x="64" y="1232" font-size="18" fill="#666666" text-anchor="end">400</text>
+<line x1="74" y1="1184.0" x2="700" y2="1184.0" stroke="#e4e4e4"/>
+<text x="64" y="1190" font-size="18" fill="#666666" text-anchor="end">450</text>
+<line x1="74" y1="1142.0" x2="700" y2="1142.0" stroke="#e4e4e4"/>
+<text x="64" y="1148" font-size="18" fill="#666666" text-anchor="end">500</text>
+<line x1="74" y1="1100.0" x2="700" y2="1100.0" stroke="#e4e4e4"/>
+<text x="64" y="1106" font-size="18" fill="#666666" text-anchor="end">550</text>
+<line x1="74" y1="1058.0" x2="700" y2="1058.0" stroke="#e4e4e4"/>
+<text x="64" y="1064" font-size="18" fill="#666666" text-anchor="end">600</text>
+<text x="144" y="1294" font-size="18" fill="#666666" text-anchor="middle">3,000</text>
+<text x="283" y="1294" font-size="18" fill="#666666" text-anchor="middle">4,000</text>
+<text x="422" y="1294" font-size="18" fill="#666666" text-anchor="middle">5,000</text>
+<text x="561" y="1294" font-size="18" fill="#666666" text-anchor="middle">6,000</text>
+<text x="700" y="1294" font-size="18" fill="#666666" text-anchor="end">7,000 rpm</text>
+<text x="80" y="1054" font-size="18" fill="#666666" >Nm</text>
+<polyline points="74.0,1100.0 87.9,1100.0 101.8,1100.0 115.7,1100.0 129.6,1100.0 143.6,1100.0 157.5,1100.0 171.4,1100.0 185.3,1100.0 199.2,1100.0 213.1,1100.0 227.0,1100.0 240.9,1100.0 254.8,1100.0 268.8,1100.0 282.7,1100.0 296.6,1100.0 310.5,1100.0 324.4,1100.0 338.3,1100.0 352.2,1100.0 366.1,1100.0 380.0,1100.0 394.0,1100.0 407.9,1100.0 421.8,1100.0 435.7,1100.0 449.6,1100.0 463.5,1104.9 477.4,1113.4 491.3,1121.6 505.2,1129.4 519.2,1137.0 533.1,1144.3 547.0,1151.4 560.9,1158.3 574.8,1164.9 588.7,1171.3 602.6,1177.5 616.5,1183.5 630.4,1189.3 644.4,1195.0 658.3,1200.4 672.2,1205.8 686.1,1210.9 700.0,1215.9" fill="none" stroke="#8a8a8a" stroke-width="3.5" stroke-linejoin="round" stroke-linecap="round"/>
+<polyline points="74.0,1184.0 87.9,1180.6 101.8,1177.3 115.7,1173.9 129.6,1170.6 143.6,1167.2 157.5,1163.8 171.4,1160.5 185.3,1157.1 199.2,1153.8 213.1,1150.4 227.0,1147.0 240.9,1143.7 254.8,1140.3 268.8,1137.0 282.7,1133.6 296.6,1130.2 310.5,1126.9 324.4,1123.5 338.3,1120.2 352.2,1116.8 366.1,1114.3 380.0,1111.8 394.0,1109.2 407.9,1106.7 421.8,1104.2 435.7,1103.4 449.6,1102.5 463.5,1101.7 477.4,1100.8 491.3,1100.0 505.2,1101.5 519.2,1103.0 533.1,1104.5 547.0,1106.0 560.9,1107.6 574.8,1114.6 588.7,1121.7 602.6,1128.7 616.5,1135.8 630.4,1142.8 644.4,1148.9 658.3,1154.9 672.2,1161.0 686.1,1167.0 700.0,1173.1" fill="none" stroke="#257de0" stroke-width="3.5" stroke-linejoin="round" stroke-linecap="round"/>
+</svg>

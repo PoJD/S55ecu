@@ -2,6 +2,7 @@ import contextlib
 import io
 import json
 import os
+import re
 from pathlib import Path
 import socket
 import sys
@@ -17,8 +18,10 @@ import bm3_plan as planner
 import bm3_session as s
 from bm3_plan import with_id
 import fake_bm3 as fake
+import quickstart
 from test_plan import CHANGELOG, CONFIG
 
+ORIGINAL_REQUEST = s.request
 try:
     from playwright.sync_api import sync_playwright
 except ImportError:
@@ -310,6 +313,36 @@ class EndToEndTest(unittest.TestCase):
         code, text = self.run_cli("plan", self.config)
         self.assertEqual(code, 2)
         self.assertIn("transmission is DCT, not Manual", text)
+
+    def test_quickstart_asks_before_every_step(self):
+        def start(*answers):
+            """Answers in order. ID stands for the ID of the plan just shown."""
+            output, left = io.StringIO(), list(answers)
+
+            def ask(_):
+                answer = left.pop(0)
+                return re.findall(r"^Plan (\w+)", output.getvalue(), re.M)[-1] if answer == "ID" else answer
+            with contextlib.redirect_stdout(output), contextlib.redirect_stderr(output), \
+                    mock.patch.object(s, "start", lambda text: s.link_token(text)), \
+                    mock.patch.object(quickstart, "CONFIG", self.config):
+                return quickstart.main(ask, True), output.getvalue()
+        link = "https://bootmod3.net/auth/link#t=good-token"
+        self.assertEqual(quickstart.main(lambda _: self.fail("asked"), False), 2)  # Not a person.
+        for answers in (("",), ("i accept",), ("I ACCEPT", "no link")):
+            self.assertEqual(start(*answers)[0], 2)
+        self.assertEqual(self.writes(), [])
+        kept = lambda message: {"data": True} if message["op"] == "logout" else ORIGINAL_REQUEST(message)
+        with mock.patch.object(s, "request", kept):  # One session serves both runs here.
+            code, text = start("I ACCEPT", link, "")
+            self.assertEqual((code, self.writes()), (1, []), text)
+            code, text = start("I ACCEPT", link, "ID", "ID")
+        self.assertEqual(code, 0, text)
+        self.assertEqual(self.writes()[:3], ["/map/crom", "/map/rename", "/map/v2/saveall"])
+        made = self.bm3.maps[-1]
+        self.assertEqual(made["name"], "S55 Road v2 quick start")
+        self.assertNotIn("monitor", made["desc"])
+        self.assertIn("NOT asked for by the config", text)  # The synthetic conversion has them off.
+        self.assertIn("It is NOT in the car", text)
 
     def test_an_edit_elsewhere_or_half_a_write_is_reported(self):
         self.run_cli("apply", self.config, "--approve", self.plan_id())

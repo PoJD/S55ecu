@@ -3,6 +3,8 @@
 For an **F87 M2 Competition with the six-speed manual**, a bootmod3 (BM3) licence and 100 RON
 fuel. A DCT, an M3, an M4 or another software version: read [Another car](another-car.md) first.
 
+**In a hurry, and happy with our values?** [Quick start](quick-start.md).
+
 **No map file is shared here.** You take our torque curves, and the tools work them into a copy
 of *your own* stock map, in *your own* BM3 account. They cannot flash. You do that in the app.
 
@@ -13,7 +15,8 @@ of *your own* stock map, in *your own* BM3 account. They cannot flash. You do th
 - **PTF did not make or approve this.** The tools drive BM3's web app in a browser signed in as
   you. We could not read PTF's terms on that. [By hand](#by-hand-without-the-tools) avoids it.
 - **The car must be healthy** on its present map. More torque at high rpm finds weak plugs,
-  coils, charge pipes and turbochargers. Log the present map first.
+  coils, charge pipes, clutch and turbochargers. With stronger tunes than these, our own car slipped its original
+  clutch and, by two teeth, its crank hub. Log the present map first.
 - **Leave your emission monitors on.** Ours are off because our exhaust is not standard. Whether
   that, or a raised power, is legal on your roads and covered by your insurance is yours to find out.
 - BM3 opens its map editor only with a [tuner profile](https://bootmod3.atlassian.net/wiki/spaces/BCS/pages/2929819651)
@@ -51,6 +54,7 @@ See the result, as often as you like, without any account:
 ```sh
 .venv/bin/python tools/bm3.py table maps/my-road.toml
 .venv/bin/python tools/bm3.py table maps/my-road.toml --at 2500,4000,5500,6000,6500,7000
+python3 tools/map_charts.py maps/my-road.toml --out ~/bm3/pictures     # drawn against stock
 ```
 
 More than 550 Nm or 350 kW is refused. 550 Nm is BMW's own peak, so its torque monitoring fits.

@@ -30,7 +30,11 @@ else's clone or fork, "the owner" is that person, for their own car, account and
 - **Never write to a map we did not make.** The tuner's maps are references. Work
   happens in a CustomROM copy converted from the stock map.
 - **Manufacturer documents first** ([docs/sources.md](docs/sources.md)): PTF for BM3,
-  BMW for the car. Recheck before relying on a version. Name source, section and date.
+  BMW for the car. **What a part of the car can take is a question for BMW's papers, never for BM3's
+  alone**: specifications on newsroom.bmwgroup.com, technical training (ST documents), AOS. Search them
+  before writing that something is unknown, and say where you looked. A supplier's or BMW's figure
+  that cannot be opened stays marked as unconfirmed.
+  Recheck before relying on a version. Name source, section and date.
   Keep documented facts, this car's data, tests and hypotheses apart. Forums prove nothing.
 
 ## Language
@@ -64,6 +68,9 @@ part. Only the ID of a live plan can be approved.
 - The same commit updates the map's section in [CHANGELOG.md](CHANGELOG.md). `apply` writes
   that section into the map's description in BM3, so the two stay equal. Flashes and account
   changes get their own lines there.
+- **After every map change, in the same commit**, run `python3 tools/map_charts.py` and read
+  [docs/maps-vs-stock.md](docs/maps-vs-stock.md) again: pictures and tables come from the config, the text
+  around them does not. Check [docs/quick-start.md](docs/quick-start.md) too. A test fails while pictures are out of date.
 - [docs/plan.md](docs/plan.md) has bare steps in part 1 and reasons in part 2, as in the
   owner's aqyecu. After every report from him, remove what is done and keep both parts current.
 - A new BM3 endpoint goes into the lists in `tools/bm3_session.py` only after its

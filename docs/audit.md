@@ -29,7 +29,8 @@ Others may use the tools for their own cars since 2027-01-02. So there is a fift
 
 5. **Other cars.** Can a wrong car, gearbox or ROM pass, or a candidate be written without
    `--unproven`? Does anything go off that a config does not name? Do [own car](own-car.md) and
-   [another car](another-car.md) lead a stranger into something unsafe?
+   [another car](another-car.md) lead a stranger into something unsafe? Can `tools/quickstart.py` write
+   anything without the accepted disclaimer and a typed plan ID?
 
 ## Method
 

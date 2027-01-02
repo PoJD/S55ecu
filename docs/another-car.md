@@ -12,11 +12,12 @@ The engine is the same. This is what we know from one manual car's stock map, an
 
 | | |
 |---|---|
-| **Same** | In our stock map, *Maximum Torque Limit (DCT)* and *(6MT)* hold equal values. Both final drives are equal too. |
+| **Same** | BMW gives both gearboxes 550 Nm and 302 kW in the M2 Competition, and 550 Nm and 331 kW in the M2 CS. In our stock map *Maximum Torque Limit (DCT)* and *(6MT)* hold equal values. |
+| **Strength** | The DCT is not the weak part. BMW runs the same type, GS7D36BG, with 600 Nm in the M4 GTS. See [the gearboxes](sources.md#the-gearboxes). So curves up to our 550 Nm and about CS power stay within what BMW itself does with it. |
 | **Other table** | So the shared limit of a DCT should be `KL_MDKMX_ATL_DKG`. Not confirmed on a car. |
 | **Seventh gear** | The gear tables have rows for it, and a curve takes `gear7`. BM3's own Torque By Gear stops at 6th. |
-| **Other ratios** | Our shares for first to third suit the manual's ratios and one driver. Choose your own. |
-| **Open: gearbox limits** | *Mode Dependent Torque Limitation (DCT)* and the gearbox's own computer can limit torque as well. We do not know when. BM3's gearbox flash changes the DCT itself. Say if you have one. |
+| **Other ratios** | The DCT is shorter: first 4.806 against 4.110, second 2.593 against 2.315, third 1.701 against 1.542. The same Nm push about 17, 12 and 10 % harder. For our traction multiply `gear1` to `gear3` by about 0.86, 0.89 and 0.91. |
+| **Open: gearbox software** | The gearbox's own computer can ask the engine for less torque. BMW's figures show that this leaves 550 Nm and 302 kW in this car. Whether your software also lets 340 kW through, only a log can show. BM3's gearbox flash changes that software. Say if you have one. |
 | **Open: pedal** | The map has extra *Automatic* pedal tables for Sport Plus. With `pedal = "sport"` the tools change only the normal ones. If Sport Plus still feels different, that is why. |
 | **Open: shifts** | A DCT cuts torque at every shift. In a log that looks like ignition retard. Read pulls within one gear. |
 | **Open: launch control** | Nobody looked at it. Do not use it with these maps. |
@@ -39,6 +40,8 @@ This reads your file only. It writes names and limits, no table contents. Check 
 - `gears`, `engine_limit`: from the gearbox. For anything but a manual the tool assumes 7 and the DCT table.
 - `stock_nm`: the highest value of that limit. **If it is not 550, stop and open an issue.** The 550 Nm and 350 kW
   limits rest on the M2 Competition and M2 CS.
+- `bmw_nm`, `bmw_kw` and their ranges: BMW's published output for your car, with the sheet named in `evidence`.
+  Find it on [newsroom.bmwgroup.com](https://newsroom.bmwgroup.com). The pictures draw it as stock.
 - `red_line`: from *Global RPM Limit*.
 - `name` and `evidence`: yours to write. `status` stays `candidate`.
 

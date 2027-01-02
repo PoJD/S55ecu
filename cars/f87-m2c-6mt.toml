@@ -15,6 +15,12 @@ engine_limit = "KL_MDKMX_ATL_HS"  # Maximum Torque Limit (6MT), shared by all sl
 stock_nm = 550                    # Highest value of that limit in the stock map
 red_line = 7450                   # Stock Global RPM Limit
 
+# What BMW publishes: specifications valid from 09/2018. The same for manual and DCT.
+bmw_nm = 550
+bmw_nm_rpm = [2350, 5230]
+bmw_kw = 302
+bmw_kw_rpm = [5230, 7000]
+
 # What BM3's own conversion to CustomROM did to this stock map, 2027-01-01: an axis of the
 # global RPM limit differs, its values do not, and six tables have no editable twin.
 conversion_axes = ["KWBNMXALU"]

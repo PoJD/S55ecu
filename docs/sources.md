@@ -49,8 +49,30 @@ production date, market and software before applying anything.
 - [SI B12 26 14](https://static.nhtsa.gov/odi/tsbs/2014/SB-10056719-9278.pdf), 2014, ends with
   July 2014 production and does not apply.
 
+- [M2 Competition specifications](https://newsroom.bmwgroup.com/global/download/9430d8ad-314c-4db8-8830-b52f28f76d3a/20260722124007089-132.pdf),
+  BMW press, valid from 09/2018: 550 Nm from 2,350 to 5,230 rpm, 302 kW from 5,230 to 7,000, for the manual and the
+  DCT. RON 98. This is *stock* in our [pictures](maps-vs-stock.md). Our stock map's limit agrees with it.
 - [M2 CS technical data](https://www.press.bmwgroup.com/global/article/attachment/T0302261EN/441458),
   BMW press, November 2019: 331 kW at 6,250 rpm, 550 Nm from 2,350 to 5,500 rpm. Confirmed by the
   auditor in the original sheet (A001). It is the reference for Road's output, not a statement about this car's parts.
+
+### The gearboxes
+
+Checked 2027-01-02. The training documents are BMW's, in copies hosted by others.
+
+| BMW document | Says |
+|---|---|
+| M2 Competition specifications, 09/2018 | The same 550 Nm and 302 kW for both. Ratios: manual 4.110, 2.315, 1.542, 1.179, 1.000, 0.846. DCT 4.806, 2.593, 1.701, 1.277, 1.000, 0.844, 0.671. Final drive 3.462 for both |
+| M2 CS technical data, 11/2019 | 331 kW and 550 Nm. Ratios of both gearboxes, with one output for the car |
+| [F87 training](https://bimmerpost.com/goodiesforyou/m/m2/f87/M2-technical-training.pdf), §4.2 | The manual is an adapted *K-transmission*, as in the F80 and F82. The DCT is the GS7D36BG, technically that of the F80 and F82. Written for the first M2, before the Competition |
+| [F80/F82 training](https://archive.org/details/BMWTechnicalTrainingDocuments), ST1402, §4.2.1 | The manual was adapted to the higher power of the M3 and M4 |
+| F82 GTS training, ST1601, in the same collection | The M4 GTS has the GS7D36BG with 600 Nm from 4,000 to 5,500 rpm and 368 kW |
+| M DCT training, ST813, in the same collection | 520 Nm *transmittable torque* for the older GS7D36SG of the E9x M3 |
+
+**No rating of the manual in a BMW or ZF paper was found.** 470 Nm is often quoted for the ZF GS6-45BZ. The
+[one database](https://sixinline.hu/en/valto-kereso/valtok/gs6-45bz) we could read gives it for the F11 535i version only.
+It may well be the nominal figure. BMW still sells this car with 550 Nm on the manual, so **our 550 Nm is BMW's own use
+of the gearbox, not headroom we found**. The owner reports about 770 Nm with the tuner's map and the gearbox held. One car
+is no rating, and its original clutch slipped by 2022. So the DCT has proven reserve with BMW, the manual only with owners.
 
 The two bulletins are North American, hosted by NHTSA. European coverage is unchecked.
