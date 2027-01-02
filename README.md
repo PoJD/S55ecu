@@ -11,7 +11,7 @@ does that in the BM3 app.
 
 **Status, 2027-01-01.** Account access and reading work. The write path passes
 end-to-end tests against a synthetic BM3 and has not yet run on the real one.
-[Road v2](docs/plan.md) is a draft. Nothing from this repository is in the car.
+[Road v2](docs/plan.md) has approved values. Nothing from this repository is in the car.
 
 | Read | For |
 |---|---|

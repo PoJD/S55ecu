@@ -1,4 +1,4 @@
-# S55 Road v2. DRAFT, not approved and never uploaded.
+# S55 Road v2. Values approved by the owner on 2027-01-02. Each upload needs its own yes.
 #
 # Four road characters in one map, chosen with the cruise buttons. All share BMW's
 # stock fuel, ignition, boost control, protection and burble tables, and one pedal. They
@@ -9,7 +9,7 @@
 # nm is the curve in Nm at the clutch. gearN is that gear's share of it, 1 if absent.
 # Limits enforced by the tool: 550 Nm and 350 kW.
 name = "S55 Road v2"
-status = "draft"
+status = "approved"
 base = "stock"
 
 # Stock gives Comfort and Sport Plus a lazier pedal than Sport. The owner changes the

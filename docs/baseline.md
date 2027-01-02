@@ -16,17 +16,18 @@ Dates and distances are from the owner's service records.
 | Oct 2020 | 23,500 | Downpipes. No OPF, 200-cell catalysts |
 | Nov 2020 to Nov 2021 | | Custom tune |
 | Jun 2022 | 42,000 | Plugs |
-| Oct 2022 | 45,000 | SPEC clutch after the original slipped, fuel pressure sensor |
+| Oct 2022 | 45,000 | SPEC clutch and single-mass flywheel after the original slipped, fuel pressure sensor |
 | Jul 2023 | 47,300 | Crank hub, timing, VANOS, compression test, Eventuri charge pipes and intake |
 | Jul 2026 | | Oil and filters, as every year |
 
 - **The current map was last changed in 2021, before the Eventuri parts.** It was flashed again
   after they were fitted, without a log.
 - With this exhaust the catalyst and OPF monitors must be off, or the car goes into limp mode.
-- The crank hub had slipped two teeth, without valve contact. The compression result is not
-  on file.
-- Stock turbochargers. The mechanic heard louder whistling. Shaft play was not checked.
-- Occasional jerk at light throttle, onset unknown.
+- The crank hub had slipped two teeth, without valve contact. Compression was fine
+  by the owner's account.
+- Stock turbochargers. The mechanic suspects wear from louder whistling when moving
+  off. Shaft play was not checked.
+- Occasional jerk at light throttle since the car was tuned.
 
 The tuned car kicks in the midrange and spins its wheels below fourth gear. Stock did not.
 

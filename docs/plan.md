@@ -1,6 +1,6 @@
 # Plan
 
-Status 2027-01-01. Evidence is in the [baseline](baseline.md), documents in the
+Status 2027-01-02. Evidence is in the [baseline](baseline.md), documents in the
 [sources](sources.md).
 
 ## What the owner wants
@@ -28,7 +28,8 @@ its own limits and its own evidence. Nothing in Road prepares for it.
 
 ## Road v2
 
-[`maps/road-v2.toml`](../maps/road-v2.toml), a **draft**. Base is the car's stock map. Third
+[`maps/road-v2.toml`](../maps/road-v2.toml), values **approved by the
+owner on 2027-01-02**, not uploaded. Base is the car's stock map. Third
 gear, permitted Nm at the clutch:
 
 | Slot | 2,500 | 3,000 | 4,000 | 5,000 | 6,000 | 7,000 rpm | Top | 1st / 2nd / 3rd gear |
@@ -84,22 +85,42 @@ whether the owner misses the midrange.
 ### Before full throttle
 
 - **Spark plugs** are from June 2022, about 14,000 km ago. The owner's interval is 20,000 km.
-  A weak spark shows first under boost, so replacing them first keeps the logs readable.
-- **Compression** was measured in July 2023 with the crank hub work. The result is not on
-  file. Ask for it.
-- **S01.** The turbocharger noise still has no inspection.
+  He keeps them for now. Misfires or noisy ignition under boost would bring this up again.
+- **Compression** was fine in July 2023, he says.
+- **S01.** The mechanic suspects turbocharger wear from the whistle when moving off. The owner
+  finds it normal. An open intake and hard charge pipes also make them louder. Road asks for
+  less air than the tuner's map. A shaft play check still belongs before long pulls.
 
 ## Findings
 
 | ID | Topic | State |
 |---|---|---|
 | S00 | Abrupt midrange, fade at the top | **Explained from the tables.** Road v2 is the answer to test. |
-| S01 | Turbocharger noise | Open. Needs a mechanical inspection, not a map. |
+| S01 | Turbocharger noise | Open. Needs a shaft play check, not a map. Logs can add boost against target and wastegate duty. |
 | S02 | Ignition, fuel, boost | Open. Retard of single cylinders above 6,000 rpm in every tune logged. No log since the Eventuri parts. |
-| S03 | Light-throttle jerk | Open. Needs a log of an event. Clutch and flywheel are equal suspects. |
+| S03 | Light-throttle jerk | Open, **two map causes found below.** |
 | S04 | Sport display reads 80 | **Cause found.** Slot 3's HP scale is 10, times 8. Stock is 60. Road v2 uses stock. |
 | S05 | Access and switchable tables | **Closed.** |
 | S06 | Burbles vanish after a slot change | **Likely cause below.** |
+
+### S03
+
+It came with tuning in 2020, so the single-mass flywheel of 2022 did not start it, though it
+passes more of it on. The owner asked whether ignition steps between idle and driving.
+
+- The tuner left the base part-load ignition table at stock. He did not add a step there.
+- **He raised driver demand at a light pedal for the manual car.** At 40 km/h and 6 % pedal it
+  is 3.1 instead of 1.6, and at 20 % 10.9 instead of 8.6. The step onto the pedal is larger.
+- **He set burble ignition 10 degrees later** and allowed burbles to 200 instead of 80 to
+  90 km/h. Returning to the pedal then starts from a later angle.
+- In the 2020 and 2021 logs, at under 30 % pedal, ignition moves by 6 degrees or more between
+  two rows about 70 times a minute in the first second after a lift, and 17 to 33 times a
+  minute in steadier driving. Some steps are 20 to 30 degrees at 4 to 9 % load. Torque control
+  does this by design, and there is no stock log to compare. It is not proof of a fault.
+
+Road v2 has stock driver demand and stock burbles, so both causes go. To test: five minutes at
+30 to 70 km/h in second and third, lifting and returning gently, with the time of each jerk.
+If it stays, mounts, clutch, flywheel, trims and the intake are next.
 
 ### S06
 
