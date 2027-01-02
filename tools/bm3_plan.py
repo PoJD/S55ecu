@@ -39,6 +39,10 @@ KW_TOLERANCE = 0.5  # The tables are linear between points, so power bulges ther
 # nothing goes off unless his config names it.
 SWITCHES = {"catalyst monitor": "dpCelOff", "OPF monitor": "opfOff", "speed limiter": "vmaxOff"}
 # BM3's Torque By Gear. The app has no slider above 6th, so a DCT's 7th only follows its curve.
+# BM3's own burble settings, as its CUSTOM type takes them: the two keys or one value, and the web app's slider range.
+# BM3 applies them on top of the tables when the map is downloaded. On the S55 they cover Sport and Sport Plus only.
+BURBLE = {"speed_kmh": (("burbleMinSpeed", "burbleMaxSpeed"), 0, 200, 1), "rpm": (("burbleMinRPM", "burbleMaxRPM"), 1100, 8000, 50),
+          "seconds": (("burbleDur", "burbleDurSport"), 0.1, 5, 0.1), "aggression": (("burbleAggNorm", "burbleAgg"), 0, 12, 0.1)}
 GEAR_KEYS = dict(enumerate(("1st", "2nd", "3rd", "4th", "5th", "6th"), 1))
 CARS = Path(__file__).resolve().parent.parent / "cars"
 # Gears and the table with the gearbox's limit, by what BM3 calls the gearbox, letter for letter. Only "Manual" was
@@ -140,8 +144,8 @@ def check_gearbox(car):
 def load_config(text, cars=CARS):
     config = load_toml(text)
     required = {"name", "car", "status", "base", "slot"}
-    need(required <= set(config) <= required | {"pedal", "display", "switched_off", "version", "description"},
-         "Expected name, car, status, base, slot and optionally pedal, display, switched_off, version and description.")
+    need(required <= set(config) <= required | {"pedal", "display", "burble", "switched_off", "version", "description"},
+         "Expected name, car, status, base, slot and optionally pedal, display, burble, switched_off, version and description.")
     config["car"] = load_car(config["car"], cars)
     off = config.get("switched_off", [])
     need(isinstance(off, list) and all(isinstance(v, str) and v in SWITCHES for v in off), "switched_off takes " + ", ".join(SWITCHES) + ".")
@@ -157,6 +161,8 @@ def load_config(text, cars=CARS):
     need(isinstance(display, dict) and set(display) == {"power_ps", "torque_nm"}
          and all(type(v) is int and v / 8 in SCALE_STEPS for v in display.values()),
          "display takes power_ps and torque_nm, as scales the car knows, such as 480 or 560.")
+    if "burble" in config:
+        burble_settings(config["burble"])
     slots = config["slot"]
     need(isinstance(slots, list) and 1 <= len(slots) <= 4, "Expected one to four slots.")
     for index, slot in enumerate(slots, 1):
@@ -170,6 +176,21 @@ def load_config(text, cars=CARS):
              and all(type(v) is int and v in range(0, 90, 5) for v in cuts.values()),
              f"Slot {index}: reductions are 0 to 85 % in steps of 5 for gear1 to gear6.")
     return config
+
+
+def burble_settings(burble):
+    """The config's burble section as BM3's settings, the same for Sport and Sport Plus."""
+    need(isinstance(burble, dict) and set(burble) == set(BURBLE), "burble takes " + ", ".join(BURBLE) + ".")
+    settings = {"burbleType": "CUSTOM"}
+    for name, (keys, low, high, step) in BURBLE.items():
+        ranged = name in ("speed_kmh", "rpm")
+        values = burble[name] if ranged else [burble[name]] * 2
+        need(isinstance(values, list) and len(values) == 2
+             and all(type(v) in (int, float) and low <= v <= high and abs(v / step - round(v / step)) < 1e-6 for v in values)
+             and (not ranged or values[0] < values[1]),
+             f"burble: {name} is {'[lowest, highest]' if ranged else 'one number'} from {low} to {high} in steps of {step}.")
+        settings.update(zip(keys, (int(v) if v == int(v) else v for v in values)))
+    return settings
 
 
 def check_torque(index, curve, gears):
@@ -414,12 +435,13 @@ def plain(value):
 
 
 def target_settings(config, settings):
-    """Torque By Gear per slot, and AntiLag off. Other settings stay as they are."""
-    changes = {}
+    """Torque By Gear and burbles per slot, and AntiLag off. Other settings stay as they are."""
+    changes, burble = {}, burble_settings(config["burble"]) if "burble" in config else {}
     for index, slot in enumerate(config["slot"], 1):
         current, cuts = slot_settings(settings, index), slot.get("reduction_pct", {})
         wanted = {f"boostRedux{key}": cuts.get(f"gear{gear}", 0) for gear, key in GEAR_KEYS.items()}
         wanted["boostReduxEnabled"] = any(wanted.values())
+        wanted.update(burble)
         changed = {k: v for k, v in wanted.items() if plain(current.get(k)) != plain(v)}
         if index == 1:
             changed.update({k: True for k in map(SWITCHES.get, config.get("switched_off", ())) if plain(current.get(k)) != "true"})

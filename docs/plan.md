@@ -37,7 +37,7 @@ What the map does is in the [design](design.md). How changes reach BM3 is in the
 1. Only on a day the CTEK showed full, step 7 or 8. CTEK off. Ignition on, engine off, three
    minutes. The car warns of the battery, switches itself off or shows under 12.4 V: stop.
 2. Lock the AK Motion display. Its screen must show no live values any more.
-3. In the app, S55 Road v2 shows version 1.0. It, the current three-slot map and Stock Tune have
+3. In the app, S55 Road v2 shows version 1.1. Download it again. It, the current three-slot map and Stock Tune have
    green clouds.
 4. Lights and climate control off. Driver's belt buckled in. CarPlay off. Phone on Do Not Disturb.
 5. Connect the phone to the adapter. Maps, S55 Road v2, **Flash**, plain **FLASH**.
@@ -58,7 +58,7 @@ A failed or stuck flash: disconnect nothing, leave the ignition on, send a scree
 ## 5. Calm drive on Road v2
 
 1. Slot 1. The same road, gears, speeds and ten minutes as in step 2, engine warm.
-2. Half throttle at most.
+2. Half throttle at most. If it jerks in Sport, drive the same stretch in Comfort.
 3. At the end, a minute each in slots 2, 3 and 4: hold RESUME for 3 seconds, then up or down.
 4. Phone back on the internet, open Datalogs. Tell Claude, and send a sign-in link if asked.
 5. **Wait for Claude's answer before full throttle.**
@@ -133,7 +133,8 @@ The display blocks the CAN bus, by the owner's experience. Locking it has been e
 Values that still move on it would mean it still talks to the car. Charger, lights, belt and doors
 are BM3's own instructions. The stock
 tune, the new map in version 1.0 and the current map were downloaded on 2027-01-02, as the
-manual (9) asks. *Reset All* follows a new tune (13). Plain FLASH is the standard process
+manual (9) asks. Version 1.1 changes only burble settings, which BM3 puts into the map at download, so the
+old download does not have them. *Reset All* follows a new tune (13). Plain FLASH is the standard process
 (11.5). The current map has the same software version as Road v2, and 5,022 of the 5,023 tables
 that cannot be edited are equal in both, so a full write should not be needed. BM3 decides. *Reset
 All* also clears the fuel trims, so the trims of steps 2 and 5 compare only after some driving.
@@ -157,7 +158,8 @@ Slots differ only in permitted torque, which calm driving does not reach. Slot 1
 The last minutes prove that switching works and the slot is logged.
 
 **Expected:** fewer and smaller ignition steps after a lift, since driver demand at light
-pedal and burble ignition are BMW's again. If the jerk stays the same, the map was not its
+pedal is BMW's again. The burbles are the owner's in Sport and BMW's in Comfort. A jerk only in Sport
+points to them, and a lower aggression is the next step. If it stays the same in both, the map was not its
 cause. Mounts, clutch, flywheel, trims and the intake are next.
 
 **To pass before full throttle:** the slot is logged, no knock flag, no lasting correction of one
@@ -200,5 +202,6 @@ has driven them, a reader would be the first to try. The way for others is ready
 
 ## Later
 
-The four slots are tuned from these logs until one is right. Then the last step, a
+The four slots are tuned from these logs until one is right. Then the owner's slot gets a twin
+without burbles for long drives, see [design](design.md#burbles-off-with-open-flaps). Then the last step, a
 full-power motorway slot for fourth and fifth gear, with its own limits and evidence.

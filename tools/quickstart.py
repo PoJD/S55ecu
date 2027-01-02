@@ -38,7 +38,8 @@ def quick_config():
     """The project's map, without what belongs to its own car only."""
     config = planner.load_config(CONFIG.read_text(encoding="utf-8"))
     version = planner.changelog_note(bm3.CHANGELOG.read_text(encoding="utf-8"), config["name"])["version"]
-    config.pop("switched_off", None)
+    for own in ("switched_off", "burble"):
+        config.pop(own, None)
     roles = "\n".join(f"- Map {n}: {slot['role']}" for n, slot in enumerate(config["slot"], 1))
     return {**config, "name": NAME, "version": version,
             "description": f"{config['name']} {version}, unchanged, from the stock map. 100 RON.\n{roles}"}

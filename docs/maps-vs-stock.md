@@ -15,7 +15,7 @@ the longer pull of BMW's M2 CS.
 
 <!-- generated: tools/map_charts.py -->
 
-**S55 Road v2 1.0**
+**S55 Road v2 1.1**
 
 ![Torque of each map against stock](images/torque.svg)
 
@@ -49,6 +49,8 @@ Share of that torque in the lower gears:
 - **Pedal.** Comfort and Sport Plus get the quicker pedal curve of Sport.
 - **Sport display.** Full scale 480 PS and 560 Nm.
 - **AntiLag** is off. BM3's conversion would turn it on.
+- **Burbles, on the project's own car only:** from 20 to 150 km/h and 1,500 to 5,500 rpm, 1.5 s, aggression 7 of 12, in Sport and
+  Sport Plus. Stock ends at 80 to 90 km/h. This is BM3's own setting, laid over the tables at download.
 - **On the project's own car only:** catalyst and OPF monitors and the speed limiter are off.
 
 - **BM3's own *Torque By Gear*** is set to no reduction. The gears are in the curves instead.
@@ -58,7 +60,7 @@ Share of that torque in the lower gears:
   does not. Details in the [design](design.md#road-v2). Every plan lists them. Anything beyond these three stops the plan.
 
 **Map 1 holds stock values for the rest:** ignition, lambda and fuel, boost control, knock control, temperature and
-component protection, torque monitoring, rev limit and burbles. **Maps 2 to 4 hold the same values** except for the three
+component protection, torque monitoring, rev limit and burble tables. **Maps 2 to 4 hold the same values** except for the three
 tables above. Peak torque stays at BMW's 550 Nm. This was compared table by table on one car's stock map.
 
 ## How to read the pictures

@@ -30,7 +30,8 @@ its own limits and its own evidence. Nothing in Road prepares for it.
 
 [`maps/road-v2.toml`](../maps/road-v2.toml), values **approved by the
 owner on 2027-01-02**. Written to BM3 the same
-day. All its target tables read back right and all others are unchanged. Not flashed. Base is the car's stock map. Third
+day. All its target tables read back right and all others are unchanged. Version 1.1 adds only the burble settings and
+waits for the owner's yes to its plan. Not flashed. Base is the car's stock map. Third
 gear, permitted Nm at the clutch:
 
 | Slot | 2,500 | 3,000 | 4,000 | 5,000 | 6,000 | 7,000 rpm | Top | 1st / 2nd / 3rd gear |
@@ -67,7 +68,14 @@ whether the owner misses the midrange.
   speed limiter off. They are not stock. Cold start noise is off too.
 - **The turbochargers have room.** They moved about 1,440 kg/h in the 2021 logs, at 2.3 to
   2.5 bar. By proportion 350 kW needs roughly a tenth less air. This is an estimate.
-- **Burbles are the same in all slots**, BMW's own, apart from the axes above.
+- **Burbles are the same in all slots, since 1.1 as the owner had them** in slot 1 of the tuner's map: BM3's
+  CUSTOM type, 20 to 150 km/h, 1,500 to 5,500 rpm, 1.5 s, aggression 7. He wants to keep that range. BMW's
+  end at 80 to 90 km/h.
+  - It is a setting, not a table. BM3 puts it over the tables when the map is downloaded, so **our readback
+    proves the setting and not what reaches the car.** The burble tables in the map stay as in 1.0.
+  - On the S55 it covers Sport and Sport Plus. Comfort keeps the map's own.
+  - BMW's exhaust temperature limits for burbles stay. The tuner had raised two of them to 1,100 C. With a very hot
+    exhaust they may therefore stop earlier than he is used to.
 - **One pedal.** Stock has separate pedal curves for Comfort, Sport and Sport Plus, shared by
   all slots. Sport gives the same output earlier, full at 95 instead of 100 % of travel. Its
   curve goes into the other two, moving and from standstill. The exhaust flap tables stay
@@ -130,9 +138,10 @@ passes more of it on. The owner asked whether ignition steps between idle and dr
   minute in steadier driving. Some steps are 20 to 30 degrees at 4 to 9 % load. Torque control
   does this by design, and there is no stock log to compare. It is not proof of a fault.
 
-Road v2 has stock driver demand and stock burbles, so both causes go. To test: five minutes at
-30 to 70 km/h in second and third, lifting and returning gently, with the time of each jerk.
-If it stays, mounts, clutch, flywheel, trims and the intake are next.
+Road v2 has stock driver demand, so the first cause goes. Since 1.1 it has the owner's burbles in Sport
+and Sport Plus, so the second may stay. Comfort has BMW's. To test: five minutes at
+30 to 70 km/h in second and third, lifting and returning gently, with the time of each jerk, then the
+same in Comfort. Only in Sport: lower the aggression. In both:  mounts, clutch, flywheel, trims and the intake are next.
 
 ### S06
 
@@ -141,8 +150,26 @@ switched *active sound* on through BimmerLink.
 
 - PTF's manual says of *Active Sound*: "Disabling may also turn off exhaust burble settings."
   The owner had it coded off. Restoring it brought the burbles back. This fits.
-- Slot 2 silences burbles in three places: duration 0, maximum speed 1,000 rpm and sport plus
+- The web app says the same on its button: "Disabling Active Sound will disable your burble."
+- Slot 2's tables silence burbles in three places: duration 0, maximum speed 1,000 rpm and sport plus
   timing 0. Most burble tables, with their temperature and speed conditions, are shared by all
   slots. So a slot cannot fully define its burbles.
-- Why the slot change triggered it is unknown. Identical burbles in every slot remove the
-  question from Road. If he wants burbles later, active sound has to stay coded on.
+- **Slot 2 contradicts itself.** Over those silent tables its BM3 setting is CUSTOM with 2.5 s and aggression 10,
+  the loudest of all, and the map's description calls it loud. The owner remembers it as silent. Slot 1 is CUSTOM
+  with the values of Road v2, slot 3 is OTS, which are BM3's own values.
+- **Why the slot change triggered it is unknown.** PTF fixed "Map Config settings across maps slots in multimap"
+  in version 2.0.9 of 2023-05-30. That may be related, and the notes do not say more. The tuner's map was last flashed after that,
+  on 2023-08-03. When the owner saw the fault is not recorded. Both maps are CustomROM 1.2, so nothing says that Road v2 is free of it.
+- Identical burbles in every slot keep the question out of the first drives. Active sound has to stay on.
+
+### Burbles off with open flaps
+
+The owner wants this for long drives, in the final map and not in the first. Two ways:
+
+1. **Comfort, with the AK Motion display holding the flaps open.** By his experience Comfort has no burbles but closes the
+   flaps, and the display can hold them open. The pedal is the same in every mode, so Comfort drives like
+   Sport except for the boost held ready. It needs no slot and no change. Not tried together yet.
+2. **A slot with BM3's burble type OFF**, otherwise equal to the slot he drives. A slot change does not move the flaps. This is
+   the supported way to silence one slot, where the tuner used zeros in tables. First it has to pass: ten changes there and back, with
+   burbles each time. If they stay away, read active sound in BimmerLink **before** touching it, then
+   switch the ignition off, lock the car for a few minutes and try again. That tells a coding change from a state in the DME.

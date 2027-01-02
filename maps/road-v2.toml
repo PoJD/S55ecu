@@ -1,7 +1,7 @@
 # S55 Road v2. Values approved by the owner on 2027-01-02. Each upload needs its own yes.
 #
 # Four road characters in one map, chosen with the cruise buttons. All share BMW's
-# stock fuel, ignition, boost control, protection and burble tables, and one pedal. They
+# stock fuel, ignition, boost control, protection and burble tables, one pedal and one burble setting. They
 # differ only in permitted clutch torque. The stock car has 550 Nm early and fades above 5,000 rpm.
 # These give back the top, as in BMW's M2 CS (550 Nm to 5,500 rpm, 331 kW), and three
 # of them trim the arrival of torque in the midrange.
@@ -21,6 +21,15 @@ pedal = "sport"
 # limp mode. The speed limiter is the owner's decision. Delete the line for a car with its
 # original exhaust.
 switched_off = ["catalyst monitor", "OPF monitor", "speed limiter"]
+
+# THIS CAR'S OWNER'S TASTE. BM3's CUSTOM burbles in every slot, as he had them in slot 1 of the
+# tuner's map. BM3 puts them over the burble tables at download, for Sport and Sport Plus. Without
+# this section BMW's burbles stay, which end at 80 to 90 km/h.
+[burble]
+speed_kmh = [20, 150]
+rpm = [1500, 5500]
+seconds = 1.5
+aggression = 7
 
 # Sport display, the same full scale in every slot, so the needles can be compared. The
 # car knows only 400, 480, 560, 640 and so on. All four slots need 480 PS and 560 Nm.

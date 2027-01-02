@@ -55,7 +55,8 @@ confirmed, without `--unproven`. The planner
 4. raises the gearbox's shared torque limit, here the 6MT one, to the highest curve, never below stock,
 5. with `pedal = "sport"`, copies the Sport pedal curve to the other drive modes,
 6. with `display`, sets the sport display's full scale in every slot,
-7. sets the number of active slots, turns AntiLag off, sets Torque By Gear, and switches
+7. with `burble`, sets BM3's CUSTOM burbles in every slot. BM3 applies them at download, so the tables do not show them,
+8. sets the number of active slots, turns AntiLag off, sets Torque By Gear, and switches
    off only what `switched_off` names. It never switches anything back on, but lists all that is off.
 
 A slot without a curve has 550 Nm in every gear under the raised shared limit. It is not

@@ -43,7 +43,7 @@ cp maps/road-v2.toml maps/my-road.toml
 Edit `maps/my-road.toml`:
 
 1. `name`: a new one, such as `"My Road"`. It becomes the map's name in BM3.
-2. **Delete the `switched_off` line** if your exhaust is standard. Keep only what your hardware needs.
+2. **Delete the `switched_off` line** if your exhaust is standard. Keep only what your hardware needs. Delete `[burble]` to keep BMW's burbles.
 3. Add `version = "1.0"` and `description = "What this map is."` under `name`.
 4. `status = "draft"` until you are content.
 5. The curves. `nm` is the permitted torque at the clutch at each `rpm`. `gear1` to `gear6` is that

@@ -30,7 +30,7 @@ It is a password for a few minutes: paste it only into the tool, never into a ch
 
 It shows the disclaimer, checks the car, and asks twice for a plan's ID: once to copy your stock map, once to
 fill the copy. Before each step it looks at your account again, and if something changed you get a new plan. Then it reads
-everything back and signs out. Your other maps are not touched. Emission monitors and speed limiter
+everything back and signs out. Your other maps are not touched. Emission monitors, speed limiter and burbles
 stay as they are, and the plan names any that is off. AntiLag goes off.
 
 | It ends with | Then |

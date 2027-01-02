@@ -364,6 +364,8 @@ class EndToEndTest(unittest.TestCase):
 
     def test_quickstart_asks_before_every_step(self):
         self.assertEqual(quickstart.main(lambda _: self.fail("asked"), False), 2)  # Not a person.
+        with mock.patch.object(quickstart, "CONFIG", ROOT / "maps/road-v2.toml"), mock.patch.object(bm3, "CHANGELOG", ROOT / "CHANGELOG.md"):
+            self.assertFalse({"burble", "switched_off"} & set(quickstart.quick_config()))  # One owner's choices.
         for answers in (("",), ("i accept",)):
             self.assertEqual(self.quickstart(*answers)[0], 2)
         self.assertEqual(self.quickstart("I ACCEPT", link="no link")[0], 2)

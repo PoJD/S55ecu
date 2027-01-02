@@ -187,6 +187,23 @@ class PlanTest(unittest.TestCase):
         self.assertEqual((changed["dpCelOff"], changed["opfOff"]), (True, True))
         self.assertNotIn("vmaxOff", changed)
 
+    def test_burbles_are_the_same_in_every_slot(self):
+        self.assertNotIn("burbleType", str(self.plan()["settings"]))
+        text = CONFIG.replace("[[slot]]", "[burble]\nspeed_kmh = [20, 150]\nrpm = [1500, 5500]\nseconds = 1.5\naggression = 7.0\n[[slot]]", 1)
+        self.config = p.load_config(text)
+        plan, wanted = self.plan(), {
+            "burbleType": "CUSTOM", "burbleMinSpeed": 20, "burbleMaxSpeed": 150, "burbleMinRPM": 1500, "burbleMaxRPM": 5500,
+            "burbleDur": 1.5, "burbleDurSport": 1.5, "burbleAggNorm": 7, "burbleAgg": 7}
+        for slot in "12":
+            self.assertEqual({k: v for k, v in plan["settings"][slot].items() if "burble" in k}, wanted)
+        self.assertNotIn("7.0", str(plan["settings"]))
+        self.settings["mapConfig"].update(plan["settings"]["1"])
+        self.assertNotIn("1", self.plan()["settings"])
+        for old, new in (("[20, 150]", "[150, 20]"), ("[20, 150]", "[20, 201]"), ("[20, 150]", "20"), ("[1500, 5500]", "[1510, 5500]"),
+                         ("= 1.5", "= 0"), ("= 7.0", "= 13"), ("= 7.0", "= true"), ("= 7.0", "= [5, 7]"), ("seconds = 1.5\n", "")):
+            with self.subTest(new=new), self.assertRaisesRegex(p.PlanError, "burble"):
+                p.load_config(text.replace(old, new))
+
     def test_nothing_goes_off_unasked(self):
         self.settings["mapConfig"].update(dpCelOff=False, opfOff=None, vmaxOff="true")
         del self.config["switched_off"]

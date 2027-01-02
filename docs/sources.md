@@ -7,9 +7,10 @@ a readback describes this account. Where they differ, both are written down.
 
 | Source | Used for |
 |---|---|
-| [User manual](https://bootmod3.atlassian.net/wiki/spaces/BCS/pages/2929819651) v3.1.1, 2026-02-09 | §1.1 sign-in, §12.15 Torque by Gear, §12.16 throttle, §12.17 AntiLag, Active Sound and burbles, §14 editor and version history, §15.1 tuner profile |
+| [User manual](https://bootmod3.atlassian.net/wiki/spaces/BCS/pages/2929819651) v3.1.1, 2026-02-09 | §1.1 sign-in, §12.1 burble types, §12.5 flaps, §12.15 Torque by Gear, §12.16 throttle, §12.17 AntiLag, Active Sound and burbles, §14 editor and version history, §15.1 tuner profile |
 | [CustomROM tuning](https://bootmod3.atlassian.net/wiki/spaces/BCS/pages/1969520645), 2024-07-23 | Map switching, shared and switchable tables, AntiLag warnings |
 | [CustomROM release](https://bootmod3.atlassian.net/wiki/spaces/BCS/pages/1962475521), 2024-07-23 | Slot buttons, RAM channels for logging |
+| [Release notes](https://bootmod3.atlassian.net/wiki/spaces/BCS/pages/485130241), read 2027-01-02 | Slot settings fixed in 2.0.9 of 2023-05-30 |
 | [Map Editor](https://bootmod3.atlassian.net/wiki/spaces/BCS/pages/1962475805), 2024-07-23 | Editing and versions |
 | [BIN export](https://bootmod3.atlassian.net/wiki/spaces/BCS/pages/3090907155), 2024-10-18 | Authorized tuners only. Not used here |
 | [S55 product page](https://www.bootmod3.com/collections/bootmod3-menu/products/bootmod3-s55-bmw-m3-m4-m2competition) | Platform and slot count |
