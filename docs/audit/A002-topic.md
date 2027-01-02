@@ -397,3 +397,65 @@ gears and limit table are a guess. A new word gets into the list only with evide
 
 **Accepted, as you describe them:** the race after the last read, version and description as the sign of an earlier run,
 and a named table whose future deviation has no bound. Each plan prints that deviation before approval.
+
+---
+
+## Codex independent retest 2 · 2027-01-02
+
+**Codex formally closes A002 for the reviewed repository.** Both remaining
+findings passed independent retests. The first-flash, full-load and public
+sharing holds remain. This review approves no account change or vehicle use.
+
+Reviewed `main` at `be2a6b572e7eff216ff2204e49c234b636e2dc12`, including
+`8d91b16999153280fb9fe4723da033eb1518037f`. All 79 tests passed via
+`./tools/setup_cloud.sh`. I also ran five independent Chromium cases against
+FakeBM3 and exercised both CLI plan types with synthetic profiles and
+mocked transport. I did not sign in to BM3, access private maps or operate
+a vehicle. No map configuration or session gate changed in this diff.
+
+### A002-1 · Closed · ROM and RPM checks now precede the affected requests
+
+In `tools/bm3.py:75–110` and `tools/bm3_plan.py:121–131` the stock tree
+is checked before conversion and the new tree before rename. I repeated
+the retest 1 conflicts with matching list records in the Chromium fixture.
+
+| Independent case | Observed mock requests and result |
+|---|---|
+| Stock tree alone reports a different ROM | No write. Stopped before conversion. |
+| Stock RPM limit changes to 7,600 during confirmation | No write. Rebuilding the plan caught the change. |
+| New tree alone reports a different ROM | Conversion only. No rename, table or settings save. Do-not-flash warning shown. |
+| New tree alone reports a 7,600 rpm limit | Same stop and warning after conversion. |
+| Expected stock and converted ROMs, two separate approvals | Conversion, rename, table and settings saves completed with readback. |
+
+A rejected conversion can still leave an unnamed copy. For a synthetic
+DCT candidate without a known converted ROM, matching record and tree
+evidence permitted the approved conversion and rename. The next plan
+refused to change tables until the profile names the converted ROM.
+
+### A002-2 · Closed · Unrecognized gearbox labels stop account map plans
+
+I repeated the candidate fixture from retest 1 with both gearbox limit
+tables and a seventh row present. I supplied the corresponding synthetic
+plan ID for each creation and change attempt. `Unknown`, `manual`,
+`Automatic` and `dct` all produced zero writes both with and without
+`--unproven`. Each offline draft warned that its mapping was a guess.
+Exact `Manual` and `DCT` candidate controls required the extra flag and
+the matching ID. Both then completed the simulated operations.
+
+I rechecked the cited BMW M2 Competition specifications, 09/2018, pp. 1–2,
+PTF manual v3.1.1 rev 6 §14.1 and CustomROM Tuning rev 23, Map Switching,
+on 2027-01-02 using the source copies from this review. The software now
+distinguishes the accepted labels. The actual BM3 label and active torque
+limit table on a DCT vehicle remain unverified, as recorded in
+[Another car](../another-car.md). The repository still ships only the manual
+profile.
+
+### A002-3 through A002-8 and remaining decisions
+
+The retest 1 dispositions stand. The maintainer acknowledged the race
+after the last read, version and description as a heuristic for identifying
+earlier copies, and the lack of a magnitude bound for known resampling
+differences. Review each current plan and its deviations before any approval.
+A002 closes the software review condition in [the plan](../plan.md#8-share-it).
+Sharing still requires actual use and satisfactory logs. A001's operational
+conditions and the owner's separate decisions remain in force.
