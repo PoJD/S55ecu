@@ -1,0 +1,303 @@
+# A001 · S55 Road v2, version 1.0, first-flash review
+
+**Decision on 2027-01-02 — HOLD the first flash. Keep full-load testing on hold separately.**
+The owner alone decides whether to flash. This review grants no approval for a write.
+
+Reviewed `main` at `afff879cfcb797cc8ee6b1ad098060516bcbaa57`. All line numbers and findings
+below refer to that commit. The maintainer reports a successful BM3 readback and a download
+to the phone. I could review the proposed curves and the verification method. I could not
+inspect the saved revision, the phone copy, DME, original logs, battery or vehicle. I did
+not sign in, send requests to the account, write a map or operate the car.
+
+## Decisions for the owner
+
+| Decision | Evidence needed before reconsidering |
+|---|---|
+| First flash | Verify battery health and programming support, bus compatibility and recovery arrangements (A001-1). Reconcile all settings with the owner and check the exact saved revision against stock independently (A001-2 to 5). |
+| Full load | Resolve the mechanical concern and demonstrate usable, correctly attributed telemetry under progressively increasing load in a controlled facility (A001-6 and 7). A successful flash cannot answer these questions. |
+| Further automated writes | Require an independently enforced approval for the specific target and revision, with postconditions for each operation (A001-8 to 10). |
+| Public repository | Address public metadata and the identifying combination of vehicle details (A001-11). |
+
+## Manufacturer evidence checked 2027-01-02
+
+- PTF, [Flash Failure Troubleshooting](https://bootmod3.atlassian.net/wiki/spaces/BCS/pages/572456961),
+  rev 8, 2020-09-23, **Battery Charge Issues** and the preceding bus-device checks.
+  [F/G series guide](https://bootmod3.atlassian.net/wiki/spaces/BCS/pages/361693187),
+  rev 38, 2024-07-23, charger warning before step 6.
+- PTF, [user manual](https://bootmod3.atlassian.net/wiki/spaces/BCS/pages/2929819651),
+  v3.1.1, page rev 6, 2026-02-09, §§7, 11.5, 12.5–6, 12.15–18, 13 and 14.1.
+  [Map Editor](https://bootmod3.atlassian.net/wiki/spaces/BCS/pages/1962475805),
+  rev 20, 2024-07-23, Core, Related and version history.
+- PTF, [CustomROM tuning](https://bootmod3.atlassian.net/wiki/spaces/BCS/pages/1969520645),
+  rev 23, and [S55 release](https://bootmod3.atlassian.net/wiki/spaces/BCS/pages/1962475521),
+  rev 44, both 2024-07-23, Map Switching and RAM channels. These describe selectable
+  calibrations and shared controls. The exact table inventory for this ROM remains private.
+- BMW, [The new BMW M2 CS, Specifications](https://newsroom.bmwgroup.com/global/download/fde01bb5-721a-4829-beb3-cd86cf0d66bb/20260722124025050-607.pdf),
+  11/2019, p. 1, Power Unit. The original sheet confirms 331 kW at 6,250 rpm and
+  550 Nm at 2,350–5,500 rpm. It gives no calibration or compatibility approval for this M2 Competition.
+  Vehicle-specific BMW service data, PTF editor descriptions and the live web application
+  were outside this review. Neither bulletin in `docs/sources.md` substantiates the proposed tune.
+
+## Findings
+
+### A001-1 · Blocker · Power and bus readiness
+
+**Claim that the proposed supply is adequate — contradicted for a weak battery.**
+`docs/plan.md:13–44,79–89,100–110` treats a drive, a 5 A maintainer and
+three minutes above an estimated 12.4 V as sufficient after a reported automatic shutdown.
+PTF recommends adjustable 20–50 A support and specifically warns about 2–6 A with low
+charge. A voltage snapshot after driving cannot show available capacity or stability under
+load. A past short write does not establish the next write's duration.
+
+**Impact and retest.** A power loss can interrupt programming. Require a fully charged,
+tested battery, suitable regulated support meeting current PTF and vehicle requirements,
+and confirmation that the accessory display has stopped communicating. A locked screen
+alone leaves bus activity unknown. Verify the exact offline revision, recovery copy and
+support route before committing. Reconcile unplugging the adapter at line 16 with using
+it at lines 25 and 37. The manual describes standard FLASH in the OTS section and Reset
+All after a new tune in §13. It does not establish this CustomROM write's scope from a
+software label. The reset also changes learned state, confounding an immediate before/after comparison.
+
+### A001-2 · Blocker · The change description omits three consequential settings
+
+**Claim that the description covers the complete effective configuration — contradicted.**
+`CHANGELOG.md:17–22`, `maps/road-v2.toml:1–23`,
+`tools/bm3_plan.py:30–32,226–246`, `docs/baseline.md:24–26`. The description limits
+differences from stock to torque, pedal and display. With an empty first configuration and
+three empty additional configurations, `target_settings` also requests true for
+`dpCelOff`, `opfOff` and `vmaxOff`. Already enabled values disappear from the delta.
+The test fixture starts with all three enabled. The actual history of these switches is unknown. The synthetic Road plan does
+request four active slots and zero activation values for AntiLag in all four.
+
+**Impact and retest.** PTF §§12.5–6 describe distinct emissions-monitoring and speed-limit
+effects. The exhaust does not establish a need to remove the speed limiter. The asserted
+inevitable limp mode lacks vehicle-specific evidence. Reconcile effective settings, including
+inherited values, AntiLag and per-gear reductions, with the exact approval and current
+revision. Establish emissions, road-use and safety compliance before use. A diff alone
+cannot show that the final state is acceptable.
+
+### A001-3 · Blocker · Stock equivalence and axis alignment
+
+**Claim that verification proves stock equivalence — contradicted.**
+`tools/bm3_plan.py:127–142,152–208,326–354`,
+`tools/bm3_session.py:37–52`, `docs/baseline.md:108–112`, `docs/design.md:31–33,52–68`.
+A successful check covers a projection of editable Core tables. The manual §14.1 also
+describes Related tables. The baseline reports six absent stock tables and a changed
+RPM-limit axis. The code compares only the intersection, exempts the entire RPM-limit
+table and several edited tables, and accepts an incomplete switchable set.
+
+**Reproduction.** Using the fixture below, remove `SHARED` or `SPARK_MAP3` separately.
+Both plans succeed. Change the converted shared 6MT axis endpoint from 7,000 to 7,500
+without changing stock. The planner places the stock-grid calculation of 477 Nm at
+7,500. Copy planned rows into a fresh copy of the input. Verification returns no problems.
+The axis already differed before the save. The readback test does catch a new axis
+change made during the save. Changing the returned ROM label, units or
+factor alone also passes. An extra configuration entry after the save goes unnoticed.
+A duplicate gear 3 in place of the unused last row produces two competing values at
+3,000 rpm, 470 and 550 Nm. These are synthetic counterexamples.
+
+**Impact and retest.** Compare the private stock, clean conversion and exact final readback
+by ROM, table identity, units, scaling, dimensions, unique axes, slot and values. Explain
+every omission and exception. Check both gear tables, shared limits and all effective
+slot settings. Reconstruct the curves over the union of axes. A synthetic source with
+values 0, 10, 0 at 1,000, 2,000, 3,000 becomes flat zero on an endpoint-only target.
+Resampling can therefore change a fuel, ignition or protection surface even when every
+written cell matches the plan. Quantify deviations before claiming factory behavior.
+
+### A001-4 · High · The planner does not enforce hard continuous ceilings
+
+**Claim that all planned values stay within 550 Nm and 350 kW — contradicted.**
+`maps/road-v2.toml:9–10,25–58`, `tools/bm3_plan.py:80–113,145–166`,
+`docs/design.md:36–46`. I evaluated the input curves at full gear share using the planner's
+linear interpolation. For torque T = a + b·rpm, check the endpoints and any interior
+stationary point −a/(2b) of power T·rpm·π/30000.
+
+| Slot | Peak input Nm | Peak input kW | rpm at peak | Third gear Nm at 3,000 |
+|---|---:|---:|---:|---:|
+| Road | 550 | 340.35 | 6,220 | 470 |
+| CS | 550 | 331.19 | 6,288 | 550 |
+| Linear | 550 | 350.25 | 6,723 | 420 |
+| Road, more grip | 550 | 340.35 | 6,220 | 423 |
+
+These are arithmetic properties of the proposed ceilings. The saved axes and delivered
+power remain unknown. The small excess on Linear is a specification discrepancy. It provides
+no evidence of engine damage. The code allows 350.5 kW at sampled points before rounding.
+Use final two synthetic nodes of 6,000 and 7,500 rpm for both gear tables in all slots
+and the 6MT table. Linear in third produces 550 and 445 Nm in all three tables. Both
+endpoints pass, yet interpolation gives 351.90 kW near 6,929 rpm. Separately, a synthetic
+6MT grid with minimum zero, factor 4 and stock row [548, 548, 548, 400] accepts a planned
+row [552, 552, 552, 476].
+
+**Impact and retest.** Obtain the actual quantized axes and rows. Evaluate every interval,
+including limit intersections and endpoint behavior through the operating range, in every
+gear and slot. Document tolerances separately. A001-3 and 4 identify validation gaps.
+Neither result proves that the saved map has these faults.
+
+### A001-5 · High · Drivability and protection remain hypotheses
+
+**Not enough evidence.** `docs/design.md:22–27,48–88,103–128`,
+`docs/baseline.md:63–106`. The lower third-gear ceilings of slots 1, 3 and 4 are a
+reasonable experiment if those ceilings bind. They do not specify the torque rise rate.
+Slot 2 allows 550 Nm even at 1,500 rpm and has no low-gear reduction. The CS data sheet
+does not specify that curve. Slot 3 allows 550 Nm at 6,000 versus the reported stock
+481 Nm, about 14% more. Equal peak torque cannot establish equal thermal load or monitor
+margin. Raising one shared ceiling cannot establish which load, thermal or boost limit
+will act. The unresolved high-speed reduction factor further limits confidence.
+
+**Impact and retest.** Check actual pedal and monitoring surfaces, including standstill,
+against the exact software. A Sport curve reused in other modes gives no guarantee of
+identical transient response, matching torque supervision or removal of the jerk.
+The historical logs predate the current revision and intake. A proportional airflow
+estimate cannot establish turbo speed, temperature or fuel margin. Require qualified
+review of hardware compatibility, calibration and protections before first use.
+
+### A001-6 · High · Full-load escalation is premature
+
+**Claim that passing the calm-drive checks establishes readiness — not enough evidence.**
+`docs/plan.md:21–31,46–75,112–149`, `docs/design.md:90–97`,
+`docs/workflow.md:60–77`. The old-map baseline and explicit pause after a calm drive
+are useful. Part 1 then calls for two full-load runs before review and defers the
+suspected turbo wear check until long pulls. The first run already enters the band in
+which the historical logs showed the most timing drops. An empty road does not control
+speed, traction or bystander risk. The steps omit a baseline review before the planned flash.
+
+**Impact and retest.** Review faults, baseline and the reported whistle before escalating.
+Resolve the mechanical concern before any high load. Require a controlled dyno or closed
+facility and qualified supervision. Verify fuel and hardware, temperatures, actual versus
+requested lambda on both banks, fuel pressure, trims, boost control, load, torque limits
+and all six corrections at progressively increasing loads. Review each stage before the
+next. Treat missing channels, anomalies or inadequate sampling as a stop. A calm run
+cannot prove high-load fuel delivery. The project's 10% trim estimate is no OEM clearance.
+
+### A001-7 · High · Log summaries can hide missing evidence and mislabel slots
+
+**Confirmed.** `tools/bm3_log.py:19–26,41–72,92–106,128–165`,
+`tools/bm3_channels.py:39–58,72–75`, `docs/plan.md:114–129`. Read the synthetic
+`tests/test_log.py` pull, mark its first half slot 1 and second half slot 3. The summary
+reports slot 2, which was never present. A missing knock channel yields a count of zero.
+The 40% pedal fixture yields zero pulls. The parser omits key pressure, lambda, trim and
+torque checks. The channel planner can omit channels for size or availability and verifies
+selection flags, while the workflow reports that the phone lacked RAM channels.
+
+**Impact and retest.** Never use this summary to clear full load. Inspect an actual CSV
+privately for channel identity, units, plausible data, sampling gaps and stable slot.
+Reject mixed slots and unknown channels for comparisons. Confirm RAM definitions for the
+exact ROM with PTF. A channel count or an account setting cannot validate RAM addresses.
+
+### A001-8 · High · The session trusts local callers to authorize writes
+
+**Confirmed.** `tools/bm3_session.py:78–119,165–179,193–226`,
+`tools/bm3.py:126–137,169–185`. The CLI checks plan IDs. The session itself accepts a
+write instruction from its local caller and arms the supplied request without checking
+an approved plan, its scope or expiry. In a disconnected unit check with the real gate
+and a mock transport, the write branch armed the gate and invoked the mock once without
+approval evidence.
+The private directory reduces exposure to other OS users. All code with access as the
+same user remains trusted throughout the session. One attempt per arming does not limit
+how often callers can arm it.
+
+**Impact and retest.** An unapproved **listed** write is possible at this boundary. There
+is no evidence one occurred. Require the trusted component to check the exact independently
+approved operation and consume its authorization once. Retest rejection of unapproved,
+stale, repeated and out-of-scope requests in isolation.
+
+### A001-9 · High · Approval does not identify a unique destination or revision
+
+**Confirmed.** `tools/bm3_plan.py:266–291,312–323,357–377`,
+`tools/bm3.py:62–110`, `docs/workflow.md:26–51`. Change only the synthetic target ID,
+save ID and ROM label. The change plan ID stays identical by design. A unique name and
+absence of protection flags cannot prove project provenance. The planner checks explicit
+tuner, lock and export markers, but map selection lacks the single-vehicle check used
+for channels. The summary reports counts and extrema instead of each cell. The save
+contains no expected revision. A separate settings write can fail after tables changed.
+The create path identifies a new copy by list difference and checks ownership flags
+only after naming it.
+
+**Impact and retest.** A content match can authorize the wrong copy or overwrite a
+concurrent edit. Bind final approval privately to the vehicle, exact destination, ROM,
+revision, complete effective changes and preconditions. Verify provenance before any
+write. Require conditional saves or stop where concurrency cannot be excluded. Retest
+substitution, simultaneous edits and partial failure. A later readback cannot prevent
+an earlier unauthorized change.
+
+### A001-10 · Scope of the flash prohibition
+
+**Direct flash prohibition confirmed in the reviewed command set. End-to-end exclusion unproven.**
+`tools/bm3_session.py:20–35,90–140`, `tests/test_session.py:26–57,131–166`,
+`tools/README.md:13–24`. The five listed writes cover conversion, naming, table saves,
+settings and channels. I found no direct flash, transfer, purchase, export or deletion
+command. The existing negative tests reject representative forbidden requests. Service
+workers and WebSockets are blocked. The session trust issue in A001-8 does not itself
+add a flash command.
+
+The filter is broader than a list of inert reads. It includes session-changing operations,
+host-wide identity-service permissions and initial requests whose redirects are not
+rechecked. It checks host and path without binding the entire destination and compares
+parsed bodies using Python equality, which treats booleans and 0/1 as equal. No live
+redirect, forbidden effect or vehicle access was tested or demonstrated.
+
+**Impact and retest.** Keep the vehicle outside this workflow. Test strict destination,
+method, parameter and typed-body matching and denial of redirects with synthetic
+responses. Isolate sign-in and logout permissions from ordinary reads.
+
+### A001-11 · High · Public history contains identifying metadata
+
+**Confirmed.** `d1973a7` author metadata contains a personal name and relay email.
+Twenty-two commit messages contain the same coding-session link. I did not open that
+link. Access by third parties is unknown. `docs/baseline.md:8–31,35–73` combines
+service chronology, mileage, modifications and tuner observations that can help identify
+one car in combination. This matters even without a VIN.
+
+**Evidence and retest.** Enumerated 34 reachable commits and 150 unique file blobs.
+Checked paths, metadata and patterns for email, VIN, token, private key, session link
+and identifier formats. VIN-like and authentication examples in files were synthetic
+test fixtures. I found no apparent live BM3 credentials, raw recordings, BIN files or
+complete tuner table dumps in this scope. Pattern searches cannot rule out every secret.
+Other refs, forks, caches and external link permissions were outside scope.
+
+**Impact.** Use a non-personal commit identity and omit session links. Review link
+permissions and public detail with the owner. Prior history remains visible after a
+new commit. No history was rewritten. Separately, `tools/bm3.py:140–166` requests mode
+0600 when creating a file, but truncating an existing file preserves its previous mode.
+Check private output permissions on reuse.
+
+## Reproduction and resolution
+
+Ran `./tools/setup_cloud.sh` in a clean worktree on Python 3.12.14. All 36 tests passed,
+including Chromium against the synthetic service. For the independent checks, run the
+following from the repository root with `PYTHONPATH=tools:tests` in the same environment.
+Recreate the fixture before each variation above. No session is needed.
+
+```python
+from copy import deepcopy
+from pathlib import Path
+import bm3_plan as p
+import fake_bm3 as f
+
+cfg = p.load_config(Path("maps/road-v2.toml").read_text())
+note = p.changelog_note(Path("CHANGELOG.md").read_text(), cfg["name"])
+stock = f.stock_tree()
+tree = f.converted(stock)
+settings = f.settings()
+
+def preview(target="example"):
+    return p.plan_change(cfg, {"id": target}, tree, stock, settings, note)
+
+plan = preview()
+assert plan["tables"][p.SLOT_COUNT] == [[4]]
+assert plan["tables"][p.ANTILAG] == [[0, 0, 0, 0]]
+tree["tables"][p.ENGINE_LIMIT]["h"][-1] = 7500
+plan = preview()
+after = deepcopy(tree)
+for name, rows in plan["tables"].items():
+    after["tables"][name]["rows"] = rows
+print(plan["tables"][p.ENGINE_LIMIT][0][-1], p.verify(tree, after, plan))
+```
+
+The last line produced `477.0 []`. The expected response to an incompatible axis was
+refusal before planning. All reproductions above concern offline fixtures or source
+inspection. The live map remains unverified by this auditor.
+
+**Resolution for A001-1 through A001-11 — open.** No maintainer response, fixing commit
+or independent retest yet. Record those against each ID. Keep private evidence outside
+Git and publish only approved conclusions.
