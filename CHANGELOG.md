@@ -27,6 +27,8 @@ None yet from this repository. The car runs the tuner's three-slot map.
 
 ## Account
 
+- 2027-01-02: The owner deleted the maps he no longer needs. Left: Stock Tune, S55 Road v2 and
+  the tuner's current three-slot map.
 - 2027-01-02: Log channels. Off: Boost Pressure (Deviation), Lambda, Load Target (Rel.),
   Relative Air Filling. BM3 did not store the planned RAM channel changes.
 - 2027-01-01: Tuner profile filled in, so that maps can be edited.
