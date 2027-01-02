@@ -65,7 +65,8 @@ def payloads(plan):
     for channel in plan["channels"]:
         group = "ram" if channel.get("ram") else "default" if channel.get("def") else "other"
         on = channel["pid"] in chosen
-        groups.setdefault(group, []).append({**channel, "selected": on, "showInDash": on})
+        shown = bool(on and channel.get("showInDash"))  # The owner's dashboard stays as it is.
+        groups.setdefault(group, []).append({**channel, "selected": on, "showInDash": shown})
     return [{"channels": group} for group in groups.values()]
 
 

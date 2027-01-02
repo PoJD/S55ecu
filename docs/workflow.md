@@ -37,7 +37,12 @@ If the link is refused, request a new one. Do not send a password.
    others must be unchanged. BM3 itself stamps the save and fills in defaults for slots 2 to
    4, which is allowed if they equal slot 1.
 5. **Flash.** The owner checks the map's settings in the app and flashes, offline.
-   Keep the current tune in the account as the way back.
+   Keep the current tune in the account as the way back. Before the flash:
+   - **Lock the AK Motion display.** Otherwise it blocks the CAN bus and the flash, by the
+     owner's experience with this car.
+   - Connect a battery charger. Lights and climate control off, driver's belt buckled in.
+     Leave the doors alone until it ends. These are BM3's own instructions.
+   Afterwards, *Reset All* adaptations, as the BM3 manual advises after a new tune.
 
 If a write is refused or the readback differs, **do not flash that copy**. Claude reads
 the map, reports what happened and proposes a new plan. BM3's version history keeps the
