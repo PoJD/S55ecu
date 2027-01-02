@@ -1,7 +1,11 @@
 # Independent audit
 
-Codex audits, Claude maintains, the owner decides. No audit has been done yet. Write each
-review to `docs/audit/A001-topic.md` and up.
+Codex audits, Claude maintains, the owner decides. Write each review to
+`docs/audit/A001-topic.md` and up. The maintainer answers at the end of the same file.
+
+| Audit | Topic | State |
+|---|---|---|
+| [A001](audit/A001-topic.md) | Road v2 before the first flash | Hold. Answered 2027-01-02, waits for the owner and a retest |
 
 ## Where a mistake would cost most
 

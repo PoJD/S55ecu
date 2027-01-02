@@ -49,7 +49,7 @@ production date, market and software before applying anything.
   July 2014 production and does not apply.
 
 - [M2 CS technical data](https://www.press.bmwgroup.com/global/article/attachment/T0302261EN/441458),
-  BMW press, November 2019: 331 kW at 6,250 rpm, 550 Nm from 2,350 to 5,500 rpm. Read through a
-  search summary. It is the reference for Road's output, not a statement about this car's parts.
+  BMW press, November 2019: 331 kW at 6,250 rpm, 550 Nm from 2,350 to 5,500 rpm. Confirmed by the
+  auditor in the original sheet (A001). It is the reference for Road's output, not a statement about this car's parts.
 
 The two bulletins are North American, hosted by NHTSA. European coverage is unchecked.

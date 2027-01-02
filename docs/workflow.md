@@ -16,8 +16,8 @@ The owner needs the phone and the chat. Everything else runs in the cloud sessio
 Claude passes the link to `tools/bm3.py login` on standard input. The session lives in the
 memory of one background browser, and nothing is saved. Claude keeps it open until the owner
 ends the session. It also ends after 12 idle hours, or **when the cloud container restarts
-between two messages**, as on 2027-01-02. Then a new link is needed. So plans are approved
-before a sign-in where possible, and one link covers all the work.
+between two messages**, as on 2027-01-02. Then a new link is needed. So values are agreed
+on an offline preview first, and one link covers all the work.
 
 If the link is refused, request a new one. Do not send a password.
 
@@ -29,11 +29,11 @@ If the link is refused, request a new one. Do not send a password.
    offers to create it: BM3 converts the stock map to a CustomROM copy, which is then
    renamed. The owner approves this plan ID.
 3. **Second approval.** `plan` now lists every table and setting that would change.
-   The owner approves this plan ID. The ID covers every new value and the whole content
-   of the map before the change, so it can come from an offline preview. If anything in
-   the live map, its settings or the config differs, the ID does not match and nothing
-   is written. A preview from a copy whose settings BM3 had not filled in yet does not match:
-   this happened on 2027-01-02, with equal tables.
+   The owner approves this plan ID. It covers the car, this map and its revision, the whole
+   content before the change and every request that will be sent. If anything differs later,
+   the ID does not match and nothing is written. An offline preview shows the same values,
+   but its ID approves nothing. The session accepts only the approved requests, once, in
+   order, for ten minutes. It cannot know who said yes. That stays Claude's duty.
 4. **Readback.** `apply` reads the whole map again. Planned tables must match, and all
    others must be unchanged. BM3 itself stamps the save and fills in defaults for slots 2 to
    4, which is allowed if they equal slot 1.
@@ -47,7 +47,8 @@ newest entry becomes the comment in BM3's version history. A changelog edit alon
 plan and needs its own yes. After a flash, Claude adds the date under *Flashes*.
 
 If a write is refused or the readback differs, **do not flash that copy**. Claude reads
-the map, reports what happened and proposes a new plan. BM3's version history keeps the
+the map, reports what happened and proposes a new plan. The same goes for a change that stopped
+after some of its writes, for example with the tables saved and the settings not. BM3's version history keeps the
 state before the save.
 
 ## Record a drive

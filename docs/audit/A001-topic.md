@@ -301,3 +301,30 @@ inspection. The live map remains unverified by this auditor.
 **Resolution for A001-1 through A001-11 — open.** No maintainer response, fixing commit
 or independent retest yet. Record those against each ID. Keep private evidence outside
 Git and publish only approved conclusions.
+
+---
+
+# Maintainer's response, 2027-01-02
+
+Code fixes are in `b6a8b6e`, document fixes in the commit that adds this section. I checked the
+findings against the private readback of the saved map, which the auditor could not see. The
+readback was taken after the last save. The tables that cannot be edited were compared on BM3's
+conversion and on the tuner's map, not on the saved copy, since the readback left them out. The
+next one includes them.
+
+**The hold stands.** The flash waits for the owner's decisions under A001-1 and 2. All findings
+stay open for the auditor's retest.
+
+| ID | Answer | State |
+|---|---|---|
+| 1 | **Accepted.** The plan now asks for a 20 to 50 A supply, or a battery the charger reports as full, at the owner's risk. It adds a battery test, a check that the accessory display is silent, the fallback map, and the effect of *Reset All* on the trims. The adapter steps no longer contradict. | Owner decides |
+| 2 | **Accepted.** The switches are on in the saved map. They were also on in the stock map's settings and in every other map of this car that I read, so the map adds none. `plan` now prints them every time. AntiLag: switched off, all four activation values are 0. Torque By Gear: 0 in every gear. The speed limiter is the owner's choice and has no technical reason. The next version's description will name all three. | Owner decides |
+| 3 | **Accepted for the tool, not found in the map.** The planner refuses missing tables, incomplete slots, other scales, moved axes and axes that do not rise. Verification adds definitions, ROM, the number of settings and a checksum of the other tables. The saved map passes all of it. The 6MT limit has stock's own axis. Slots 2 to 4 differ from stock between points in three tables, listed in the [design](../design.md#road-v2). The claim "stock" was too wide. The [baseline](../baseline.md#converted-stock-copy-m) now says what the conversion changes. | Fixed, retest |
+| 4 | **Accepted for the tool.** The ceiling is now checked on the stored rows, in every interval, gear and slot, up to 7,450 rpm. The saved map peaks at 340.3, 331.2, 350.3 and 340.0 kW, and at 550.0 Nm. The tolerance of 0.5 kW is now stated. Your 351.9 kW and 552 Nm cases are refused. | Fixed, retest |
+| 5 | **Agreed.** They are hypotheses, and the design lists how each is tested. Slot 2 never goes below stock on purpose, as the comparison. Measured air flow never reached the part of the compressor map that differs. | Open until logs |
+| 6 | **Accepted.** The shaft play check moves before the first pull. The old-map log is read before the flash. One pull at a time, first to 5,000 rpm, each read before the next, on a dyno or a closed track. | Owner decides |
+| 7 | **Confirmed and fixed.** A slot change ends a pull. A missing knock flag is reported as not logged. Missing channels and gaps between rows are printed, also for a log without pulls. The tool says that it never clears full load. Rail pressure, lambda and trims are read by hand. | Fixed, retest |
+| 8 | **Confirmed and fixed as far as code can.** The session takes a plan only if it matches its ID. It then accepts exactly those requests, once, in order, for ten minutes. A program of the same user could still hand over its own plan. Who approved it is not something this code can know. | Fixed, limit stated |
+| 9 | **Confirmed and fixed.** The ID covers car, map, revision, ROM, prior content and each request. The map is looked up again just before the first write. BM3 offers no conditional save, so a gap of a moment remains. A half-finished change says so and forbids the flash. A new copy is checked before it is renamed. | Fixed, retest |
+| 10 | **Partly fixed.** Bodies are compared by type. A redirect out of the lists is noticed, not prevented, and then blocks every write in that session. Sign-in hosts stay open for the whole session. | Fixed, limits stated |
+| 11 | **File mode fixed.** Commit messages carry no session link from now on. History is not rewritten, by the owner's rule. Whether the service history in the baseline stays public is his decision. | Owner decides |

@@ -21,6 +21,7 @@ decides what changes in the account and is the only one who flashes the car.
   need not send links again. An open session allows reading. It is not a yes to a write.
 - **This repository is public.** No credentials, links, tokens, session state, VIN,
   e-mail address, account or map IDs, screenshots, raw logs or tuner correspondence.
+  That includes commit messages: no session links there either.
   No table dumps from BMW or a tuner. `maps/` holds only our own targets. Single
   figures needed for an argument may be quoted.
 - **Never write to a map we did not make.** The tuner's maps are references. Work
@@ -48,7 +49,8 @@ informal, in masculine forms. He works from a phone. Never require a laptop.
 approvals and what to do when a readback fails. [tools/README.md](tools/README.md)
 explains the code. Pulled maps and logs go to the session's scratchpad.
 
-Plan offline from pulled copies whenever possible. Sign in once, for the live part.
+Agree on the values from an offline preview whenever possible. Sign in once, for the live
+part. Only the ID of a live plan can be approved.
 
 ## Changing things
 

@@ -11,7 +11,8 @@ python3 tools/bm3_log.py *.csv --bands 3    # every pull, and the average curve 
 A pull is at least 1.5 s at full pedal in one gear. A **drop** is one cylinder's ignition
 angle falling 1.5 degrees or more against the median of all six within about 0.1 s. Knock
 control acts on single cylinders, so this points to it without proving it. Logs at 20 rows a
-second miss short events. Compare counts only between pulls in the same gear and speed range.
+second miss short events. The tool prints what was not logged and gaps between rows. **It never
+clears the car for full load**: rail pressure, lambda, trims and temperatures are read by hand. Compare counts only between pulls in the same gear and speed range.
 
 | Question | Channels | Common mistake |
 |---|---|---|

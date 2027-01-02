@@ -19,21 +19,28 @@ passes one gate.
 - Reads are an explicit list. GETs are included, since some BM3 GETs change data.
 - Five writes exist: convert to CustomROM, rename, which also sets version and description,
   save tables, save settings, save log channels. Each passes
-  once, and only if it equals the request armed for the approved plan.
+  once, in order, and only if it equals the next request of the plan whose ID was given.
 - Flashing, export, transfer, purchase and deletion are in no list.
 
 Refused requests appear in `status`. After a BM3 update, look there first. Requests that
-follow a redirect do not pass the gate again. This is a limit of Playwright.
+follow a redirect do not pass the gate again. This is a limit of Playwright. One that leaves
+the lists is noticed afterwards, and the session then refuses every write.
+
+The session checks that a plan matches its ID. It trusts local programs of the same user to hand
+over only a plan the owner approved. No code here can check that.
 
 ## The plan
 
 A config names each slot's role and, if wanted, a `torque` curve with each gear's share of
 it, and `reduction_pct` for BM3's own Torque By Gear. The planner
 
-1. accepts only a CustomROM copy whose shared tables equal the stock map,
+1. accepts only a complete CustomROM copy whose shared tables, axes and scales equal the stock
+   map, except for what BM3's conversion is known to change,
 2. gives every slot slot 1's stock tables, on the slot's own axes,
 3. writes the torque curves into both gear limit tables. It refuses more than 550 Nm, where
-   BMW's torque monitoring would need changing, and more than 350 kW,
+   BMW's torque monitoring would need changing, and more than 350 kW. This holds for the stored
+   values in every gear and slot, also between the points, up to the 7,450 rpm limiter. Half a
+   kilowatt is tolerated, since a straight torque line bulges in power,
 4. raises the shared 6MT torque limit to the highest curve, never below stock,
 5. with `pedal = "sport"`, copies the Sport pedal curve to the other drive modes,
 6. with `display`, sets the sport display's full scale in every slot,
@@ -44,8 +51,10 @@ A slot without a curve has 550 Nm in every gear under the raised shared limit. I
 stock.
 
 It never moves an axis and never touches a map that is locked, export-blocked or tied to a
-tuner other than the owner's own profile, which BM3 stamps on every save. The ID of a change covers every new value and the map's whole content and
-settings before it. Map and revision IDs are not part of it.
+tuner other than the owner's own profile, which BM3 stamps on every save. `plan` lists where a
+slot's own axes cannot hold the stock surface. The ID covers the car, map, revision and every
+request. `apply` compares everything read back, with a checksum for the tables BM3 does not let
+anyone edit.
 
 Preview without an account, from pulled files:
 

@@ -58,9 +58,16 @@ whether the owner misses the midrange.
   always active. Its internal name and its stock neighbour, a reduction for hot coolant and
   oil, suggest part of the cooling protection. That is unresolved, so it is not touched.
 - **Ignition, lambda and boost control stay stock.** The car runs on 100 RON.
+- **Slots 2 to 4 are not stock to the last point.** BM3 gives three of their tables other axes, which
+  we never move. Everywhere else the values are equal, also between the points.
+  - *Compressor Map*: 5 kW of 59 too low above 1,594 kg/h. The most ever logged is 1,483.
+  - *Burble Ignition Timing (Sport)*: up to 1.4 degrees earlier around 2,000 rpm, 0.4 later at 2,500.
+  - *Burble Duration (Sport)*: up to 0.1 s shorter between two points.
+- **Three BM3 switches are on, as in every map of this car:** catalyst monitor, OPF monitor and
+  speed limiter off. They are not stock. The next version's description will name them.
 - **The turbochargers have room.** They moved about 1,440 kg/h in the 2021 logs, at 2.3 to
   2.5 bar. By proportion 350 kW needs roughly a tenth less air. This is an estimate.
-- **Burbles are the same in all slots**, BMW's own.
+- **Burbles are the same in all slots**, BMW's own, apart from the axes above.
 - **One pedal.** Stock has separate pedal curves for Comfort, Sport and Sport Plus, shared by
   all slots. Sport gives the same output earlier, full at 95 instead of 100 % of travel. Its
   curve goes into the other two, moving and from standstill. The exhaust flap tables stay
@@ -94,7 +101,7 @@ whether the owner misses the midrange.
 - **Compression** was fine in July 2023, he says.
 - **S01.** The mechanic suspects turbocharger wear from the whistle when moving off. The owner
   finds it normal. An open intake and hard charge pipes also make them louder. Road asks for
-  less air than the tuner's map. A shaft play check still belongs before long pulls.
+  less air than the tuner's map. A shaft play check belongs before the first pull.
 
 ## Findings
 

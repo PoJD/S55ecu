@@ -13,31 +13,37 @@ What the map does is in the [design](design.md). How changes reach BM3 is in the
 ## 1. Battery
 
 1. Ignition off, car locked. CTEK on, set to car and AGM, for as long as you can stay near.
-2. Unplug the BM3 adapter from the OBD socket.
+2. The BM3 adapter stays out of the OBD socket while the car stands.
 3. CTEK off. Start the engine and drive off at once. No idling in the garage.
 4. It does not start: jump start from the terminals under the bonnet, or charge again.
-5. Do steps 2 and 3 on the same day, one after the other.
 
 ## 2. Calm drive on the old map
 
 1. BM3 app: channel list imported, Auto Log off, metric, absolute.
 2. Warm the engine fully.
-3. Stop. Connect the phone. Double-tap a gauge to start the log.
+3. Stop. Plug in the adapter and connect the phone. Double-tap a gauge to start the log.
 4. Ten minutes in second and third gear, 40 to 60 km/h. Lift, then press gently. Repeat often.
 5. No full throttle. Remember roughly when it jerked.
 6. Stop. Double-tap a gauge to end the log.
 7. Drive on, 1.5 to 2 hours in all, mostly out of town. No long stops with the ignition on.
+8. Phone back on the internet, open Datalogs. Tell Claude, and send a sign-in link if asked.
+9. Battery: CTEK on again while you can stay near, until it shows full, step 7 or 8. It never
+   gets there, or the car is flat again within days: have a garage test the battery.
 
 ## 3. Flash
 
-1. Lock the AK Motion display.
-2. Right after the drive, connect the CTEK. Ignition on, engine off, three minutes.
-3. The car warns of the battery, switches itself off or shows under 12.4 V: stop.
+**Only after Claude has read the log of step 2, and you agree with the settings that are off.**
+
+1. Power: a 20 to 50 A supply, borrowed or at a garage. Without one, only on the day the CTEK
+   showed full, and the risk is yours. Connect it. Ignition on, engine off, three minutes. The
+   car warns of the battery, switches itself off or shows under 12.4 V: stop.
+2. Lock the AK Motion display. Its screen must show no live values any more.
+3. The fallback map has a green cloud in the app: the current three-slot map, and Stock Tune.
 4. Lights and climate control off. Driver's belt buckled in. CarPlay off. Phone on Do Not Disturb.
 5. Connect the phone to the adapter. Maps, S55 Road v2, **Flash**, plain **FLASH**.
 6. Leave the doors, the ignition, the adapter and the app alone until it confirms.
 7. Adaptations: **Reset All**. Not DME Reset.
-8. CTEK off. Unlock the display. Start the engine. No warning light, smooth idle.
+8. Supply off. Unlock the display. Start the engine. No warning light, smooth idle.
 9. Live Adjust: slot 1 is active.
 10. Tell Claude it is flashed.
 
@@ -59,16 +65,17 @@ A failed or stuck flash: disconnect nothing, leave the ignition on, send a scree
 
 ## 6. Pulls in third
 
-1. Warm oil, dry and empty road, 100 RON. Slot 1.
-2. Log on. Two pulls in third, full pedal, 2,500 to 7,000 rpm. A minute of calm driving between.
-3. Log off. Wait for Claude's answer.
-4. Slots 2, 3 and 4 the same way, same place, similar temperature. One log per slot.
+1. **First have the turbochargers' shaft play checked**, both, by the mechanic who suspects them.
+2. A dyno is best, a closed track is next. Warm oil, 100 RON. Slot 1.
+3. Log on. One pull in third, full pedal, 2,500 to 5,000 rpm. Log off. Wait for Claude's answer.
+4. Then one pull to 7,000 rpm. Wait again. Then a second one.
+5. Slots 2, 3 and 4 the same way, same place, similar temperature. One log per slot.
 
 ## 7. Long pulls
 
-1. Only after step 6 is read and clean, and the turbochargers' shaft play was checked.
+1. Only after step 6 is read and clean.
 2. Three pulls in a row in third.
-3. Long pulls in fourth, about ten seconds, on a dyno, a track or an open autobahn.
+3. Long pulls in fourth, about ten seconds, on a dyno or a track.
 
 ## Stop at once
 
@@ -80,9 +87,12 @@ Lift and end the test for a warning light, misfire, rattle, smoke or a smell of 
 
 New in March 2025, registered in the car, and flat after about two months parked. At 12.0 V
 the car switched itself off within ten seconds. During a flash that would interrupt the
-write. The CTEK MXS 5.0 gives 5 A. PTF's troubleshooting page asks for 20 to 50 A, so here
-the battery carries the flash and not the charger. The owner's earlier flashes of these maps
-took about two minutes, also without a charger. 12.4 V is our estimate, not BMW's figure.
+write. PTF's troubleshooting page asks for a supply of 20 to 50 A and warns of 2 to 6 A on a low
+battery. The CTEK MXS 5.0 gives 5 A, so with it the battery alone carries the flash. The owner's
+earlier flashes took about two minutes without any charger, but on a healthy battery. This one
+was deeply discharged, which can cost capacity that a voltage reading does not show. Hence
+a real supply, or at least a full battery. 12.4 V is our estimate, not BMW's figure, and only
+a reason to stop. The auditor asks for the supply and a battery test (A001-1).
 
 The car stands in an underground garage, where the CTEK cannot stay on overnight. So a few
 hours of it only make the start possible, and the alternator, which gives far more, does the
@@ -97,17 +107,25 @@ gives the comparison that was missing: same road, same hardware, only the map di
 second after a lift and in steady driving. The 2020 and 2021 logs have about 70 and 17 to 33.
 Also lambda, trims, throttle angle and load around each jerk.
 
+It is read before the flash, for faults and trims that a new map would only hide.
+
 The long drive fills the battery. An AGM battery takes the last fifth slowly, hence up to two
 hours. If it is flat again after a few days, test the battery, its warranty may still run.
 
 ## 3. Flash
 
-The display blocks the CAN bus, by the owner's experience. Charger, lights, belt and doors
+The display blocks the CAN bus, by the owner's experience. Locking it has been enough for him.
+Values that still move on it would mean it still talks to the car. Charger, lights, belt and doors
 are BM3's own instructions. The stock
 tune, the new map in version 1.0 and the current map were downloaded on 2027-01-02, as the
 manual (9) asks. *Reset All* follows a new tune (13). Plain FLASH is the standard process
-(11.5). The current map has the same software version as Road v2, so a full write should not
-be needed.
+(11.5). The current map has the same software version as Road v2, and 5,022 of the 5,023 tables
+that cannot be edited are equal in both, so a full write should not be needed. BM3 decides. *Reset
+All* also clears the fuel trims, so the trims of steps 2 and 5 compare only after some driving.
+
+**Off in this map, as in every map this car has had in BM3:** catalyst monitor, OPF monitor and
+the speed limiter. Cold start noise is off as well. The first two follow from the exhaust. The
+speed limiter does not, and is the owner's choice alone.
 
 ## 4. Advanced channels
 
@@ -130,6 +148,9 @@ follows its target, no warning light.
 
 ## 6. Pulls in third
 
+Shaft play comes first, because the mechanic suspects turbocharger wear (S01) and any pull loads
+them, not only a long one. One pull at a time, so that a problem shows once and not four times.
+
 The first look at the torque curves. Third gear is the longest one without a cut in slots 1 to 3.
 
 **Expected:** torque follows each slot's limit, with no kick at 3,000 rpm. Fewer ignition drops
@@ -145,8 +166,7 @@ flag is set.
 ## 7. Long pulls
 
 The old logs show most ignition drops here, and short pulls miss them. Heat builds up as well.
-Shaft play comes first, because the mechanic suspects turbocharger wear (S01). Fourth at
-7,000 rpm is far above any road limit.
+Fourth at 7,000 rpm is far above any road limit.
 
 ## Later
 

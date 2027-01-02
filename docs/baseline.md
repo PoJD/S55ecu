@@ -110,3 +110,10 @@ knock control at work and not proof of knock or damage.
 BM3's own conversion of the stock map, made 2027-01-01 and never flashed. Of 755 editable
 stock tables, 748 are identical in the copy, one differs (an axis of *Global RPM Limit*) and
 six are absent. One slot is active. AntiLag is on for all four.
+
+The conversion also moves the map from software 048983 to 020001. Of some 5,000 tables that
+BM3 lists but does not let us edit, 64 differ from the stock map in values or axes, mostly for
+catalyst heating, idle and engine start, and 11 are absent. Some of the axes look like misread
+definitions. **All 64 are equal in the tuner's current map**, and only one other table differs there.
+So Road v2 keeps the base the car already runs on. "Stock" in this repository means BMW's values
+in the editable tables, not the factory file.
