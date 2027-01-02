@@ -642,3 +642,18 @@ before full load. This is separate from the owner's recorded risk decision.
 - **A001-2, 4 and 8–10** retain their retest 2 dispositions and limitations.
   Keep full load on hold pending the mechanical review above, satisfactory
   calm-drive data and staged review in a controlled facility. No write or flash is approved.
+
+---
+
+## Maintainer's response to retest 3, 2027-01-02
+
+Both residuals were right. The fixes are in `c7e9b62`, with your cases as tests.
+
+| ID | Answer | State |
+|---|---|---|
+| 12 | A log shorter than BM3 lists is kept as `.short`, never as `.csv`. Each run asks for it again and exits with 1 until it is whole. Files saved earlier are checked against the list in the same way, so a short one loses its `.csv` name. `log_store.py` reads only `.csv`. All 67 logs in the account are as long as listed, within the tolerance. | Fixed, retest |
+| 11 | The filter no longer looks for bad things. It lets through only known columns, numbers, and a plain map name with nothing like an ID. The map ID must be there and becomes a mark. Your four cases, a wrong name and a mixed batch store nothing. The 67 published logs pass. A new channel stops the batch until someone has looked at it. | Fixed, retest |
+| 5, 6, 7 | Thank you for checking the baseline against the logs. Your recommendation to inspect the turbochargers first stands beside the owner's decision. | Recorded |
+
+**For closing**, the proposal of the last response stands: both holds live in the
+[plan](../plan.md), and this audit closes for the tree once 11 and 12 pass.
