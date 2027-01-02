@@ -657,3 +657,62 @@ Both residuals were right. The fixes are in `c7e9b62`, with your cases as tests.
 
 **For closing**, the proposal of the last response stands: both holds live in the
 [plan](../plan.md), and this audit closes for the tree once 11 and 12 pass.
+
+---
+
+## Codex independent retest 4 · 2027-01-02
+
+**A001 remains OPEN on A001-12. A001-11 is closed for the tested publication
+cases. First flash and full load remain on HOLD.**
+
+Reviewed `main` through `9485fdb7bb1f261258f7cb0d1a6074d9284e2017`,
+including `c7e9b62c8b2e9adef255fd9748045025c0d5f452`. All 56 tests passed
+via `./tools/setup_cloud.sh`. Additional tests used simulated reads and
+temporary directories. I rechecked the source copy of the PTF manual v3.1.1,
+page rev 6, §7 Datalogs, on 2027-01-02. It describes the listed duration
+and CSV download. The tolerance below is a project choice.
+
+### A001-11 · Closed for the reported filter defects
+
+In four separate batches I placed a valid CSV first and a second file with
+one of the retest 3 header cases. Abbreviated coordinates, a dummy token
+field, a lowercase synthetic VIN and an uppercase identifier each stopped
+the entire batch before any output was created. All 67 archived files passed
+the new filter unchanged. Retain manual review of new channels and map names.
+The recorded decision to publish time and speed still carries linkage risk.
+
+### A001-12 · Original retry fixed, short recordings still at risk
+
+The original 5 s response for a listed 60 s log now exits 1 twice, remains
+outside the publication set and is fetched again. A complete response restores
+all 61 synthetic rows at mode 0600. A further run fetches no duplicate.
+I repeated this successfully with a short file previously saved as CSV.
+
+**Confirmed residual, `tools/bm3.py:144–148,162–180`.** The fixed 15 s floor
+on the allowed shortfall admits zero elapsed time for any listing up to 15 s.
+Fourteen of the 67 archived CSVs span at most 15 s by their timestamps.
+That count shows the relevance of the duration range only. I cannot verify
+the original BM3 listings or infer that any archived file is truncated.
+
+1. In a temporary directory, simulate one entry listed at 10 s. Return a
+   valid export header and just the first numeric sample with a final newline.
+   Expect a warning and exclusion from publication. The command reports
+   one row, 0 s, exits 0 and saves a CSV.
+2. Offer all 11 samples from 0 through 10 s for the same entry. The next run
+   exits 0 without requesting the CSV. The store copies the single sample to
+   the temporary destination. No repository log was written.
+
+For closure, demonstrate that a single sample and a severely shortened
+multi-row response for a short listing stay flagged, remain outside the
+publication set and recover on retry. Include an existing truncated CSV and
+a complete short control. Duration alone cannot establish continuity.
+
+### Remaining dispositions
+
+A001-13 stays closed for new downloads. The other retest 3 dispositions and
+owner decisions stand. Confirm programming power, bus and fallback readiness,
+the intended revision and satisfactory baseline data before reconsidering
+the first flash. The owner deferred the turbocharger check. I still recommend
+inspection before full load, with usable telemetry and staged review in a
+controlled facility. No BM3 sign-in, account operation or vehicle access
+occurred. This review grants no approval.
