@@ -29,7 +29,7 @@ its own limits and its own evidence. Nothing in Road prepares for it.
 ## Road v2
 
 [`maps/road-v2.toml`](../maps/road-v2.toml), values **approved by the
-owner on 2027-01-02**, not uploaded. Base is the car's stock map. Third
+owner on 2027-01-02**. The copy exists in BM3, still with converted stock values. Base is the car's stock map. Third
 gear, permitted Nm at the clutch:
 
 | Slot | 2,500 | 3,000 | 4,000 | 5,000 | 6,000 | 7,000 rpm | Top | 1st / 2nd / 3rd gear |

@@ -227,8 +227,17 @@ def target_settings(config, settings):
     return changes
 
 
+def canonical(value):
+    """550 and 550.0 are one value, whichever program wrote the JSON."""
+    if isinstance(value, dict):
+        return {key: canonical(v) for key, v in value.items()}
+    if isinstance(value, (list, tuple)):
+        return [canonical(v) for v in value]
+    return float(value) if number(value) else value
+
+
 def digest(value):
-    return hashlib.sha256(json.dumps(value, sort_keys=True).encode()).hexdigest()[:12]
+    return hashlib.sha256(json.dumps(canonical(value), sort_keys=True).encode()).hexdigest()[:12]
 
 
 def with_id(plan):

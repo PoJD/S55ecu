@@ -99,6 +99,8 @@ class PlanTest(unittest.TestCase):
         ids = {self.plan()["plan_id"]}
         self.tree["saveId"] = "c2"
         self.assertEqual({self.plan()["plan_id"]}, ids)
+        self.tree["tables"]["SHARED"]["rows"][0] = [1.0, 2.0, 3.0, 4.0]
+        self.assertEqual({self.plan()["plan_id"]}, ids)
         self.tree["tables"]["SPARK_MAP4"]["rows"][0][0] = 8  # Not in the plan, still covered.
         ids.add(self.plan()["plan_id"])
         self.settings["mapConfig"]["vmaxOff"] = "false"

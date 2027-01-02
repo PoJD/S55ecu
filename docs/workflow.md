@@ -31,7 +31,8 @@ If the link is refused, request a new one. Do not send a password.
    The owner approves this plan ID. The ID covers every new value and the whole content
    of the map before the change, so it can come from an offline preview. If anything in
    the live map, its settings or the config differs, the ID does not match and nothing
-   is written.
+   is written. A preview from a copy whose settings BM3 had not filled in yet does not match:
+   this happened on 2027-01-02, with equal tables.
 4. **Readback.** `apply` reads the whole map again. Planned tables must match, and all
    others must be unchanged.
 5. **Flash.** The owner checks the map's settings in the app and flashes, offline.
