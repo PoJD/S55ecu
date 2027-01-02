@@ -13,7 +13,7 @@ Base: stock map. 100 RON. Torque limits are at the clutch, in the DME's model.
 - Map 2: CS. 550 Nm, top 331 kW. Never below stock.
 - Map 3: Linear. 400 Nm at 2500, still building at 6000, top 350 kW. 1st and 2nd gear reduced.
 - Map 4: Road, more grip. As Map 1, with less torque in 1st to 3rd gear.
-- Off, as in every map of this car: catalyst and OPF monitors, speed limiter, cold start noise.
+- Off: cold start noise, and as in every map of this car, catalyst and OPF monitors and speed limiter.
 
 ### 1.0, 2027-01-02
 

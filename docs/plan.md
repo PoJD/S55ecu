@@ -32,8 +32,7 @@ What the map does is in the [design](design.md). How changes reach BM3 is in the
 
 ## 3. Flash
 
-**Only after Claude has read the log of step 2, compared the saved map once more, and written
-that both are fine.**
+**Only after Claude has read the log of step 2 and written that it is fine.**
 
 1. Only on a day the CTEK showed full, step 7 or 8. CTEK off. Ignition on, engine off, three
    minutes. The car warns of the battery, switches itself off or shows under 12.4 V: stop.
@@ -127,9 +126,8 @@ manual (9) asks. *Reset All* follows a new tune (13). Plain FLASH is the standar
 that cannot be edited are equal in both, so a full write should not be needed. BM3 decides. *Reset
 All* also clears the fuel trims, so the trims of steps 2 and 5 compare only after some driving.
 
-The saved map is compared with BM3's clean conversion first, including the 5,023 tables nobody can
-edit, which the last readback left out. Expected: none of those differ, and of the editable ones
-only what the plan changed. The editable ones were already compared on 2027-01-02.
+The saved map was compared with BM3's clean conversion on 2027-01-02, including the 5,023 tables
+nobody can edit. None of those differ, and of the 875 editable ones only the 51 the plan changed.
 
 **Off in this map, as in every map this car has had in BM3:** catalyst monitor, OPF monitor and
 the speed limiter. Cold start noise is off as well. The first two follow from the exhaust. The

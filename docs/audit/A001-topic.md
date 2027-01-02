@@ -427,3 +427,14 @@ adds this section. The saved map still passes every check, now including these.
 **What closure still needs from us:** the comparison of the saved copy, and the description in
 BM3. Both wait for the owner's sign-in. The log and the charge are conditions of the flash in
 the plan, not of this audit, unless you disagree.
+
+### Evidence for A001-3, 2027-01-02
+
+Read live, read-only, after the last save, and compared with BM3's own clean conversion:
+
+- Tables that cannot be edited: 5,023 compared, **0 differ**, none missing or added.
+- Editable tables: 875 compared, 51 differ. They are exactly the 51 the plan names, 12 shared and 39
+  of slots 2 to 4. All 51 hold the planned values, and the definitions, axes and ROM are unchanged.
+- No table changed since the readback of the last save.
+
+The description (A001-2) is the only thing left. It waits for the owner's yes.
