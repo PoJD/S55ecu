@@ -9,13 +9,13 @@ account, show exactly what the file would change, make the change after the owne
 approves that plan, and read the whole map back. **They cannot flash a car.** The owner
 does that in the BM3 app.
 
-**Status, 2027-01-01.** Account access and reading work. The write path passes
-end-to-end tests against a synthetic BM3 and has not yet run on the real one.
-[Road v2](docs/plan.md) has approved values. Nothing from this repository is in the car.
+**Status, 2027-01-02.** [Road v2](docs/plan.md) is complete in the owner's account and read
+back. It is not flashed yet.
 
 | Read | For |
 |---|---|
 | [Workflow](docs/workflow.md) | Signing in from a phone, approvals, flashing |
+| [Changelog](CHANGELOG.md) | Map versions, flashes and account changes |
 | [Plan](docs/plan.md) | What Road v2 does, why, and the open questions |
 | [Baseline](docs/baseline.md) | The car, the current tune and what the logs show |
 | [Sources](docs/sources.md) | What PTF and BMW document, and where BM3 differs |

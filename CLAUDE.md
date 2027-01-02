@@ -52,6 +52,9 @@ Plan offline from pulled copies whenever possible. Sign in once, for the live pa
 
 - A map change starts in `maps/*.toml`, with the reason in [docs/plan.md](docs/plan.md).
   `status` stays `draft` until the owner approves the values.
+- The same commit updates the map's section in [CHANGELOG.md](CHANGELOG.md). `apply` writes
+  that section into the map's description in BM3, so the two stay equal. Flashes and account
+  changes get their own lines there.
 - A new BM3 endpoint goes into the lists in `tools/bm3_session.py` only after its
   effect was read in the web app's code. Some BM3 GETs write. Add a test for it.
 - Run `.venv/bin/python -m unittest discover -s tests` before every commit.

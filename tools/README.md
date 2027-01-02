@@ -17,7 +17,8 @@ BM3 has no public API, so the tools use its web app in a headless Chromium. Ever
 passes one gate.
 
 - Reads are an explicit list. GETs are included, since some BM3 GETs change data.
-- Four writes exist: convert to CustomROM, rename, save tables, save settings. Each passes
+- Five writes exist: convert to CustomROM, rename, which also sets version and description,
+  save tables, save settings, save log channels. Each passes
   once, and only if it equals the request armed for the approved plan.
 - Flashing, export, transfer, purchase and deletion are in no list.
 

@@ -22,6 +22,20 @@ gear2 = 0.5
 [[slot]]
 role = "Reference"
 '''
+CHANGELOG = '''# Changelog
+
+## Test map
+
+Base.
+
+### 1.0, 2027-01-02
+
+- First.
+
+## Other
+
+- No.
+'''
 
 
 class ConfigTest(unittest.TestCase):
@@ -29,7 +43,18 @@ class ConfigTest(unittest.TestCase):
         files = list((ROOT / "maps").glob("*.toml"))
         self.assertTrue(files)
         for path in files:
-            p.load_config(path.read_text(encoding="utf-8"))
+            config = p.load_config(path.read_text(encoding="utf-8"))
+            p.changelog_note((ROOT / "CHANGELOG.md").read_text(encoding="utf-8"), config["name"])
+
+    def test_changelog_note(self):
+        note = p.changelog_note(CHANGELOG, "Test map")
+        self.assertEqual(note, {"desc": "Base.\n\n1.0, 2027-01-02\n\n- First.", "version": "1.0",
+                                "comment": "1.0, 2027-01-02 - First."})
+        self.assertFalse(p.note_differs(note, {"desc": note["desc"].replace("\n", "\r\n") + " ", "version": "1.0"}))
+        self.assertTrue(p.note_differs(note, {"desc": note["desc"], "version": "0.0"}))
+        for text, name in ((CHANGELOG, "Missing"), (CHANGELOG, "Other"), (CHANGELOG.replace("1.0,", "First"), "Test map")):
+            with self.assertRaises(p.PlanError):
+                p.changelog_note(text, name)
 
     def test_rejects_bad_configs(self):
         for old, new in [("rpm = [1000, 7000]", "rpm = [7000, 1000]"), ("nm = [300, 462]", ""),
@@ -51,7 +76,8 @@ class PlanTest(unittest.TestCase):
         self.settings = fake.settings()
 
     def plan(self):
-        return p.plan_change(self.config, {"id": "m1"}, self.tree, self.stock, self.settings)
+        return p.plan_change(self.config, {"id": "m1"}, self.tree, self.stock, self.settings,
+                             p.changelog_note(CHANGELOG, "Test map"))
 
     def test_plan_contents(self):
         plan = self.plan()

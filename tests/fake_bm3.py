@@ -59,7 +59,7 @@ def settings():
 
 class FakeBM3:
     def __init__(self):
-        self.signed_in, self.corrupt, self.seen = False, False, []
+        self.signed_in, self.corrupt, self.seen, self.comments = False, False, [], []
         self.maps = [{"id": "m0", "name": "Stock", "stock": True, "saveId": "s1", "vin": VIN},
                      {"id": "m9", "name": "Tuner map", "customRom": True, "exportBlocked": True}]
         self.trees, self.settings = {"m0": stock_tree()}, {}
@@ -96,7 +96,8 @@ class FakeBM3:
             self.maps.append({"id": "m1", "name": "Stock CustomROM", "customRom": True})
             self.trees["m1"], self.settings["m1"] = converted(self.trees[q["id"]]), settings()
         elif path == "/map/rename":
-            next(m for m in self.maps if m["id"] == q["id"])["name"] = q["name"]
+            next(m for m in self.maps if m["id"] == q["id"]).update(
+                name=q["name"], desc=q["desc"], version=q["version"])
         elif path in (f"/logconfig/{VIN}", f"/logconfigall/{VIN}"):
             return 200, {"channels": [c for c in self.channels if "all" in path or c["selected"]]}
         elif path == "/updatelogchannels":
@@ -116,7 +117,9 @@ class FakeBM3:
                 found = next(t for t in tree["tables"].values() if t["ext"] == ext)
                 found["rows"] = [r["values"] for r in sent["rows"]]
             tree["saveId"] += "+"
-            next(m for m in self.maps if m["id"] == q["mapId"])["tunerId"] = "me"
+            next(m for m in self.maps if m["id"] == q["mapId"]).update(
+                tunerId="me", desc=q["mapDesc"], version=q["mapVersion"])
+            self.comments.append(q["versionComments"])
             if self.corrupt:
                 tree["tables"]["SHARED"]["rows"][0][0] += 1
             return 200, {"id": q["mapId"], "error": []}

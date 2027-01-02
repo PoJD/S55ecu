@@ -19,6 +19,7 @@ import bm3_plan as planner
 import bm3_session as session
 
 ROOT = Path(__file__).resolve().parent.parent
+CHANGELOG = ROOT / "CHANGELOG.md"
 
 
 def read(method, path, data=None):
@@ -54,6 +55,10 @@ def settings(map_id):
     return {key: data.get(key) for key in ("mapConfig", "multiMapConfigs")}
 
 
+def note_for(config):
+    return planner.changelog_note(CHANGELOG.read_text(encoding="utf-8"), config["name"])
+
+
 def build(config):
     """Plan against the account as it is now. Returns the plan and what it was based on."""
     everything = maps()
@@ -62,7 +67,7 @@ def build(config):
         return planner.plan_create(config, everything), None
     now = {"map": target, "tree": tree(target["id"]), "settings": settings(target["id"])}
     stock = tree(planner.find_stock(everything)["id"])
-    return planner.plan_change(config, target, now["tree"], stock, now["settings"]), now
+    return planner.plan_change(config, target, now["tree"], stock, now["settings"], note_for(config)), now
 
 
 def create(config, plan):
@@ -79,7 +84,7 @@ def create(config, plan):
 
 
 def change(config, plan, now):
-    target, before = now["map"], now["tree"]
+    target, before, note = now["map"], now["tree"], plan["note"]
     if plan["tables"]:
         data = {before["tables"][name]["ext"]: {
             "def": {"extId": before["tables"][name]["ext"]},
@@ -87,16 +92,22 @@ def change(config, plan, now):
             "vAxis": {"values": before["tables"][name]["v"]},
             "hAxis": {"values": before["tables"][name]["h"]}} for name, rows in plan["tables"].items()}
         saved = write("/map/v2/saveall", {
-            "mapName": target["name"], "mapDesc": target.get("desc"), "mapVersion": target.get("version"),
+            "mapName": target["name"], "mapDesc": note["desc"], "mapVersion": note["version"],
             "mapId": target["id"], "newMap": False, "newVersion": True,
-            "versionComments": f"Plan {plan['plan_id']}", "tableTree": {"tableData": data}})
+            "versionComments": f"{note['comment']} Plan {plan['plan_id']}", "tableTree": {"tableData": data}})
         if not saved or not saved.get("id") or saved.get("error"):
             raise session.SessionError("BM3 reported a failed save. Read the map before retrying.")
     for index, changed in plan["settings"].items():
         write("/map/saveconfig", {"id": target["id"], "activeSlot": int(index),
               "mapConfig": {**planner.slot_settings(now["settings"], int(index)), **changed}})
+    if note and not plan["tables"]:
+        write("/map/rename", {"id": target["id"], "name": target["name"], "desc": note["desc"],
+                              "version": note["version"]})
+    after = next(m for m in maps() if m["id"] == target["id"])
+    described = not note or (after["name"] == target["name"] and not planner.note_differs(note, after))
     return (planner.verify(before, tree(target["id"]), plan)
-            + planner.verify_settings(now["settings"], settings(target["id"]), plan))
+            + planner.verify_settings(now["settings"], settings(target["id"]), plan)
+            + ([] if described else ["the map's name, version or description"]))
 
 
 def log_channels():
@@ -158,7 +169,7 @@ def run(args):
         config = planner.load_config(args.config.read_text(encoding="utf-8"))
         if args.command == "plan" and args.copy:
             copy, stock = (json.loads(p.read_text()) for p in (args.copy, args.stock))
-            plan, now = planner.plan_change(config, {"id": "offline"}, copy, stock, copy["settings"]), {"tree": copy}
+            plan, now = planner.plan_change(config, {"id": "offline"}, copy, stock, copy["settings"], note_for(config)), {"tree": copy}
             print("Offline preview. The ID holds only if the live copy and its settings are identical.")
         else:
             plan, now = build(config)

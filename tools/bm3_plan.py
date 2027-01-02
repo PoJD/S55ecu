@@ -291,14 +291,33 @@ def plan_create(config, maps):
                     "revision": stock.get("saveId"), "maps": sorted(m["id"] for m in maps)})
 
 
-def plan_change(config, target, tree, stock, settings):
+def changelog_note(text, name):
+    """The map's section of CHANGELOG.md: BM3's map description, version and version comment."""
+    sections = re.split(r"^## +(.+?) *$", text, flags=re.M)
+    found = [body.strip() for title, body in zip(sections[1::2], sections[2::2]) if title == name]
+    need(len(found) == 1, f'CHANGELOG.md needs exactly one section "{name}".')
+    entries = re.split(r"^### +", found[0], flags=re.M)[1:]
+    need(entries, f'The section "{name}" has no version entry.')
+    version = re.match(r"(\d+\.\d+), \d{4}-\d\d-\d\d *\n", entries[0])
+    need(version, 'A version entry starts with "### 1.0, 2027-01-02".')
+    return {"desc": re.sub(r"^### +", "", found[0], flags=re.M), "version": version[1],
+            "comment": " ".join(entries[0].split())}
+
+
+def note_differs(note, target):
+    """BM3 may change line ends and outer blanks. The words must be equal."""
+    return (note["desc"].split(), note["version"]) != ((target.get("desc") or "").split(), target.get("version"))
+
+
+def plan_change(config, target, tree, stock, settings, note):
     tables, changes = tree["tables"], {}
     for name, rows in sorted(target_tables(config, tree, stock).items()):
         if not same(tables[name], rows, tables[name]["rows"]):
             changes[name] = rows
     plan = with_id({"action": "change", "config": config["name"], "tables": changes,
                     "settings": target_settings(config, settings),
-                    "start": digest([tables, settings])})
+                    "start": digest([tables, settings]),
+                    "note": note if changes or note_differs(note, target) else None})
     # Outside the ID. It binds to all content before and after the change, not to BM3's
     # names for them, so the owner can approve the change before the copy exists.
     return {**plan, "map": target["id"], "revision": tree["saveId"]}
@@ -350,6 +369,9 @@ def report(plan, tree=None):
                      f"{low:+.4g} to {high:+.4g} {table['units']}".rstrip(" -"))
     for index, changed in plan["settings"].items():
         lines.append(f"  slot {index} settings: " + ", ".join(f"{k}={v}" for k, v in changed.items()))
-    if not plan["tables"] and not plan["settings"]:
+    if plan["note"]:
+        lines.append(f"  Map version {plan['note']['version']} and this description from CHANGELOG.md:")
+        lines += ["    | " + line for line in plan["note"]["desc"].splitlines()]
+    if not plan["tables"] and not plan["settings"] and not plan["note"]:
         lines.append("  No changes. The map already matches the config.")
     return "\n".join(lines)

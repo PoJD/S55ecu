@@ -44,6 +44,11 @@ If the link is refused, request a new one. Do not send a password.
      Leave the doors alone until it ends. These are BM3's own instructions.
    Afterwards, *Reset All* adaptations, as the BM3 manual advises after a new tune.
 
+Each map version has its entry in [CHANGELOG.md](../CHANGELOG.md). `plan` shows it and `apply`
+writes it with the map: the section becomes the description the app shows in the map list, the
+newest entry becomes the comment in BM3's version history. A changelog edit alone is also a
+plan and needs its own yes. After a flash, Claude adds the date under *Flashes*.
+
 If a write is refused or the readback differs, **do not flash that copy**. Claude reads
 the map, reports what happened and proposes a new plan. BM3's version history keeps the
 state before the save.

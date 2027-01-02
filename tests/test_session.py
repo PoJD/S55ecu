@@ -14,7 +14,7 @@ sys.path[:0] = [str(ROOT / "tools"), str(ROOT / "tests")]
 import bm3
 import bm3_session as s
 import fake_bm3 as fake
-from test_plan import CONFIG
+from test_plan import CHANGELOG, CONFIG
 
 try:
     from playwright.sync_api import sync_playwright
@@ -79,6 +79,11 @@ class EndToEndTest(unittest.TestCase):
         self.folder = Path(folder.name)
         self.config = self.folder / "map.toml"
         self.config.write_text(CONFIG)
+        self.changelog = self.folder / "CHANGELOG.md"
+        self.changelog.write_text(CHANGELOG)
+        patch = mock.patch.object(bm3, "CHANGELOG", self.changelog)
+        patch.start()
+        self.addCleanup(patch.stop)
         self.bm3, self.ready, self.failure = fake.FakeBM3(), threading.Event(), None
         path = self.folder / "s.sock"
         patch = mock.patch.object(s, "socket_path", lambda: path)
@@ -143,6 +148,15 @@ class EndToEndTest(unittest.TestCase):
         self.assertEqual(self.bm3.trees["m1"]["tables"]["SPARK_MAP2"]["rows"], [[5, 5.5, 7, 8]])
         self.assertEqual(self.bm3.settings["m1"]["mapConfig"]["vmaxOff"], "true")  # Untouched.
         self.assertIn("No changes", self.run_cli("plan", self.config)[1])
+
+        # A changelog edit alone reaches the description. Nothing else is written.
+        self.assertIn("1.0, 2027-01-02 - First. Plan", self.bm3.comments[0])
+        self.changelog.write_text(CHANGELOG.replace("First.", "First, flashed."))
+        code, text = self.run_cli("apply", self.config, "--approve", self.plan_id())
+        self.assertEqual(code, 0, text)
+        self.assertEqual(self.writes()[4:], ["/map/rename"])
+        self.assertIn("First, flashed.", self.bm3.maps[-1]["desc"])
+        self.assertNotIn("Other", self.bm3.maps[-1]["desc"])
 
         out = self.folder / "pull.json"
         self.assertEqual(self.run_cli("pull", "Test map", "--out", out)[0], 0)
