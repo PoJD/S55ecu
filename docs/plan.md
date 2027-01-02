@@ -32,7 +32,8 @@ What the map does is in the [design](design.md). How changes reach BM3 is in the
 
 ## 3. Flash
 
-**Only after Claude has read the log of step 2.**
+**Only after Claude has read the log of step 2, compared the saved map once more, and written
+that both are fine.**
 
 1. Only on a day the CTEK showed full, step 7 or 8. CTEK off. Ignition on, engine off, three
    minutes. The car warns of the battery, switches itself off or shows under 12.4 V: stop.
@@ -66,7 +67,8 @@ A failed or stuck flash: disconnect nothing, leave the ignition on, send a scree
 
 1. **First have the turbochargers' shaft play checked**, both, by the mechanic who suspects them.
 2. A dyno is best, a closed track is next. Warm oil, 100 RON. Slot 1.
-3. Log on. One pull in third, full pedal, 2,500 to 5,000 rpm. Log off. Wait for Claude's answer.
+3. Log on. One pull in third, full pedal, 2,500 to 5,000 rpm. Log off. **Go on only when Claude
+   writes that it is clean.** A missing channel or a gap in the log is not clean.
 4. Then one pull to 7,000 rpm. Wait again. Then a second one.
 5. Slots 2, 3 and 4 the same way, same place, similar temperature. One log per slot.
 
@@ -125,6 +127,10 @@ manual (9) asks. *Reset All* follows a new tune (13). Plain FLASH is the standar
 that cannot be edited are equal in both, so a full write should not be needed. BM3 decides. *Reset
 All* also clears the fuel trims, so the trims of steps 2 and 5 compare only after some driving.
 
+The saved map is compared with BM3's clean conversion first, including the 5,023 tables nobody can
+edit, which the last readback left out. Expected: none of those differ, and of the editable ones
+only what the plan changed. The editable ones were already compared on 2027-01-02.
+
 **Off in this map, as in every map this car has had in BM3:** catalyst monitor, OPF monitor and
 the speed limiter. Cold start noise is off as well. The first two follow from the exhaust. The
 speed limiter does not. It stays off by the owner's final decision of 2027-01-02.
@@ -145,8 +151,10 @@ pedal and burble ignition are BMW's again. If the jerk stays the same, the map w
 cause. Mounts, clutch, flywheel, trims and the intake are next.
 
 **To pass before full throttle:** the slot is logged, no knock flag, no lasting correction of one
-cylinder, fuel trims within about 10 % in both banks (our limit, not BMW's), rail pressure
-follows its target, no warning light.
+cylinder, fuel trims within about 10 % in both banks (our limit, not BMW's), lambda of each bank
+follows its target and the other bank, rail pressure follows its target, no warning light. Each
+needs its channel in the log, with plausible values and no long gaps. What is not logged has not
+passed.
 
 ## 6. Pulls in third
 

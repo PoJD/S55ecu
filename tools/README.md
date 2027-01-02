@@ -24,7 +24,8 @@ passes one gate.
 
 Refused requests appear in `status`. After a BM3 update, look there first. Requests that
 follow a redirect do not pass the gate again. This is a limit of Playwright. One that leaves
-the lists is noticed afterwards, and the session then refuses every write.
+the lists is noticed afterwards, and the session then refuses every write. The sign-in hosts
+stay reachable for the whole session, since the web app renews its sign-in there.
 
 The session checks that a plan matches its ID. It trusts local programs of the same user to hand
 over only a plan the owner approved. No code here can check that.
@@ -34,8 +35,9 @@ over only a plan the owner approved. No code here can check that.
 A config names each slot's role and, if wanted, a `torque` curve with each gear's share of
 it, and `reduction_pct` for BM3's own Torque By Gear. The planner
 
-1. accepts only a complete CustomROM copy whose shared tables, axes and scales equal the stock
-   map, except for what BM3's conversion is known to change,
+1. accepts only a complete CustomROM copy of this car's map, with all 28 tables in every slot,
+   whose shared tables, axes, units and scales equal the stock map, except for what BM3's
+   conversion is known to change,
 2. gives every slot slot 1's stock tables, on the slot's own axes,
 3. writes the torque curves into both gear limit tables. It refuses more than 550 Nm, where
    BMW's torque monitoring would need changing, and more than 350 kW. This holds for the stored
@@ -62,5 +64,8 @@ Preview without an account, from pulled files:
 ```sh
 python3 tools/bm3.py plan maps/road-v2.toml --copy /private/copy.json --stock /private/stock.json
 ```
+
+`tools/bm3.py compare A.json B.json` counts the differences of two pulled maps and names the
+tables, without values. That includes those BM3 does not let anyone edit.
 
 Exit codes: 0 done, 1 the result differs from the plan, 2 refused or failed.

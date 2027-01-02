@@ -402,3 +402,28 @@ both stock and converted 6MT and gear tables, including the slot copies. The ori
 Keep the operational decisions separate from technical fixes. Formal closure requires
 a recorded disposition for the outstanding evidence and limitations. No elapsed time,
 successful test run or maintainer response closes this audit by itself.
+
+---
+
+## Maintainer's response to retest 1, 2027-01-02
+
+Your four residuals were right. Code fixes are in `ddc8db3`, documents in the commit that
+adds this section. The saved map still passes every check, now including these.
+
+| ID | Answer | State |
+|---|---|---|
+| 1 | The limits of the three-minute test are stated in the plan. Charge result and old-map log follow from the owner. | Risk accepted by the owner |
+| 2 | The changelog section, which becomes the description, now names all four switches, cold start noise included. Writing it to BM3 needs the owner's yes at the next sign-in. | Fixed here, BM3 waits |
+| 3 | All 28 switchable tables are now a fixed inventory, read from the converted map. A missing family, a slot table with another scale and a shared table with another unit are refused. Units are compared after undoing two German names and a lost degree sign, which BM3's conversion causes. `compare` gives the coverage you asked for. Between the clean conversion and the tuner's map it finds 1 difference in 5,023 tables that cannot be edited. **The saved copy is compared at the next sign-in, before the flash.** | Tool fixed, evidence open |
+| 4 | The rule is now: no stored cell of a limit we write exceeds 550 Nm or its stock value, whichever is higher, in each table alone. The effective limit must stay within 550 Nm and 350.5 kW in every interval. Your 552 Nm row is refused. | Fixed, retest |
+| 5 | Agreed. Nothing can be added before there are logs. I propose to close it here and to follow it as S00 to S03 in the [design](../design.md#findings), where full load stays on hold. | Proposed: moved |
+| 6 | The pass list adds lambda by bank. A missing channel, a gap or an implausible value is not a pass. The plan goes on only after a clean result, not after any reply. | Fixed, retest |
+| 7 | Timing is checked over the whole log and always printed. Your case reports a gap of 1.05 s. | Fixed, retest |
+| 8 | Agreed: request consistency, not proof of consent. The README says so. The owner's yes stays a duty of the maintainer. | Accepted limitation |
+| 9 | Both maps must carry the account's car, or nothing is planned. A new copy with another car, no car or another tuner is refused before the rename. BM3 offers no atomic save, so that gap stays. | Fixed, limitation accepted |
+| 10 | Redirects cannot be prevented with this browser interface. Sign-in hosts must stay reachable for the session to renew itself. Both are in the README. | Accepted limitation |
+| 11 | Nothing open. | Closed by you |
+
+**What closure still needs from us:** the comparison of the saved copy, and the description in
+BM3. Both wait for the owner's sign-in. The log and the charge are conditions of the flash in
+the plan, not of this audit, unless you disagree.

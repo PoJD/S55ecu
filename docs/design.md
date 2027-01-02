@@ -64,7 +64,7 @@ whether the owner misses the midrange.
   - *Burble Ignition Timing (Sport)*: up to 1.4 degrees earlier around 2,000 rpm, 0.4 later at 2,500.
   - *Burble Duration (Sport)*: up to 0.1 s shorter between two points.
 - **Three BM3 switches are on, as in every map of this car:** catalyst monitor, OPF monitor and
-  speed limiter off. They are not stock. The next version's description will name them.
+  speed limiter off. They are not stock. Cold start noise is off too.
 - **The turbochargers have room.** They moved about 1,440 kg/h in the 2021 logs, at 2.3 to
   2.5 bar. By proportion 350 kW needs roughly a tenth less air. This is an estimate.
 - **Burbles are the same in all slots**, BMW's own, apart from the axes above.
