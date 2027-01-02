@@ -13,6 +13,7 @@ ROOT = Path(__file__).resolve().parent.parent
 sys.path[:0] = [str(ROOT / "tools"), str(ROOT / "tests")]
 import bm3
 import bm3_session as s
+from bm3_plan import with_id
 import fake_bm3 as fake
 from test_plan import CHANGELOG, CONFIG
 
@@ -48,6 +49,39 @@ class GateTest(unittest.TestCase):
         self.gate.arm("/map/rename", data)
         self.assertTrue(self.gate.allows("POST", url, json.dumps(data)))
         self.assertFalse(self.gate.allows("POST", url, json.dumps(data)))
+        for sent, passes in (('{"on": 1}', False), ('{"on": true}', True)):
+            self.gate.arm("/map/rename", {"on": True})
+            self.assertEqual(self.gate.allows("POST", url, sent), passes)
+
+    def test_a_redirect_out_of_the_lists_stops_writes(self):
+        self.gate.follow("GET", s.HOST + "/www/index.html")
+        self.gate.arm("/map/rename", {})
+        self.gate.follow("GET", s.HOST + "/clearlogs")
+        with self.assertRaisesRegex(s.SessionError, "redirected"):
+            self.gate.arm("/map/rename", {})
+
+    def test_an_approval_covers_its_requests_once_and_in_order(self):
+        def plan(**extra):
+            return with_id({"writes": [["/map/crom", {"id": "a"}], ["/map/rename", {"id": None, "name": "x"}]],
+                            "maps": ["a", "b"], **extra})
+        good = s.Approval(plan())
+        good.take("/map/crom", {"id": "a"})
+        good.take("/map/rename", {"id": "new", "name": "x"})
+        for bad in (lambda a: a.take("/map/rename", {"id": "new", "name": "x"}),  # Out of order.
+                    lambda a: a.take("/map/crom", {"id": "b"}),
+                    lambda a: [a.take("/map/crom", {"id": "a"}) for _ in range(2)],
+                    lambda a: [a.take("/map/crom", {"id": "a"}), a.take("/map/rename", {"id": "b", "name": "x"})]):
+            with self.assertRaises(s.SessionError):
+                bad(s.Approval(plan()))
+        with self.assertRaises(s.SessionError):
+            good.take("/map/rename", {"id": "new", "name": "x"})
+        late = s.Approval(plan())
+        late.ends = 0
+        with self.assertRaises(s.SessionError):
+            late.take("/map/crom", {"id": "a"})
+        for forged in ({**plan(), "maps": []}, with_id({"writes": [["/flash", {}]]})):
+            with self.assertRaises(s.SessionError):
+                s.Approval(forged)
 
     def test_forbidden_writes_cannot_be_armed(self):
         for path in ("/flash", "/map/export", "/removemap", "/vehicle/transfer", "/updateEmail", "/map/replace"):
@@ -150,7 +184,7 @@ class EndToEndTest(unittest.TestCase):
         self.assertIn("No changes", self.run_cli("plan", self.config)[1])
 
         # A changelog edit alone reaches the description. Nothing else is written.
-        self.assertIn("1.0, 2027-01-02 - First. Plan", self.bm3.comments[0])
+        self.assertEqual(self.bm3.comments, ["1.0, 2027-01-02 - First."])
         self.changelog.write_text(CHANGELOG.replace("First.", "First, flashed."))
         code, text = self.run_cli("apply", self.config, "--approve", self.plan_id())
         self.assertEqual(code, 0, text)
@@ -158,7 +192,13 @@ class EndToEndTest(unittest.TestCase):
         self.assertIn("First, flashed.", self.bm3.maps[-1]["desc"])
         self.assertNotIn("Other", self.bm3.maps[-1]["desc"])
 
+        with self.assertRaisesRegex(s.SessionError, "approved"):  # Nothing is left of the approvals.
+            bm3.write("/map/rename", {"id": "m1", "name": "x"})
+        self.assertEqual(len(self.writes()), 5)
+
         out = self.folder / "pull.json"
+        out.write_text("x" * 10**6)
+        out.chmod(0o644)
         self.assertEqual(self.run_cli("pull", "Test map", "--out", out)[0], 0)
         self.assertEqual(out.stat().st_mode & 0o777, 0o600)
         self.assertEqual(self.run_cli("pull", "Test map", "--out", ROOT / "x.json")[0], 2)
@@ -191,6 +231,23 @@ class EndToEndTest(unittest.TestCase):
         self.assertEqual(code, 1)
         self.assertIn("Do not flash", text)
         self.assertIn("SHARED: changed without being planned", text)
+
+    def test_an_edit_elsewhere_or_half_a_write_is_reported(self):
+        self.run_cli("apply", self.config, "--approve", self.plan_id())
+        change, build = self.plan_id(), bm3.build
+
+        def edited(config):
+            result = build(config)
+            self.bm3.maps[-1]["saveId"] = "other"
+            return result
+        with mock.patch.object(bm3, "build", edited):
+            code, text = self.run_cli("apply", self.config, "--approve", change)
+        self.assertEqual((code, len(self.writes())), (2, 2), text)
+        self.assertIn("Nothing was written", text)
+        self.bm3.fail = "/map/saveconfig"
+        code, text = self.run_cli("apply", self.config, "--approve", change)
+        self.assertEqual(code, 2)
+        self.assertIn("1 of 2 writes were confirmed. DO NOT FLASH", text)
 
 
 if __name__ == "__main__":

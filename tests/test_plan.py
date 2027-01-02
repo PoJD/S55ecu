@@ -17,7 +17,7 @@ role = "Road"
 reduction_pct = {gear1 = 10}
 [slot.torque]
 rpm = [1000, 7000]
-nm = [300, 462]
+nm = [300, 444]
 gear2 = 0.5
 [[slot]]
 role = "Reference"
@@ -57,9 +57,9 @@ class ConfigTest(unittest.TestCase):
                 p.changelog_note(text, name)
 
     def test_rejects_bad_configs(self):
-        for old, new in [("rpm = [1000, 7000]", "rpm = [7000, 1000]"), ("nm = [300, 462]", ""),
-                         ("nm = [300, 462]", "nm = [300]"), ("nm = [300, 462]", "nm = [300, nan]"),
-                         ("nm = [300, 462]", "nm = [300, 551]"), ("gear2 = 0.5", "gear2 = 1.1"),
+        for old, new in [("rpm = [1000, 7000]", "rpm = [7000, 1000]"), ("nm = [300, 444]", ""),
+                         ("nm = [300, 444]", "nm = [300]"), ("nm = [300, 444]", "nm = [300, nan]"),
+                         ("nm = [300, 444]", "nm = [300, 551]"), ("gear2 = 0.5", "gear2 = 1.1"),
                          ("gear2 = 0.5", "gear7 = 1"),
                          ("gear1 = 10", "gear1 = 12"), ("gear1 = 10", "gear1 = 90"), ("gear1 = 10", "gear7 = 10"),
                          ('base = "stock"', 'base = "other"'), ('"sport"', '"eco"'), ('"approved"', '"yes"'),
@@ -76,18 +76,18 @@ class PlanTest(unittest.TestCase):
         self.settings = fake.settings()
 
     def plan(self):
-        return p.plan_change(self.config, {"id": "m1"}, self.tree, self.stock, self.settings,
+        return p.plan_change(self.config, {"id": "m1", "name": "Test map"}, self.tree, self.stock, self.settings,
                              p.changelog_note(CHANGELOG, "Test map"))
 
     def test_plan_contents(self):
         plan = self.plan()
         rows = plan["tables"]["KF_MDKMAX_GANG_MOD1"]
-        self.assertEqual(rows[1], [300, 354, 408, 462])  # Interpolated onto the map's axis.
+        self.assertEqual(rows[1], [300, 348, 396, 444])  # Interpolated onto the map's axis.
         self.assertEqual(rows[0], [550] * 4)  # Neutral is left alone.
-        self.assertEqual(rows[2], [150, 177, 204, 231])  # Second gear's share.
+        self.assertEqual(rows[2], [150, 174, 198, 222])  # Second gear's share.
         self.assertEqual(rows[7], [550] * 4)
         # The shared limit opens only where the curve needs it.
-        self.assertEqual(plan["tables"]["KL_MDKMX_ATL_HS"], [[550, 550, 550, 462]])
+        self.assertEqual(plan["tables"]["KL_MDKMX_ATL_HS"], [[550, 550, 550, 444]])
         self.assertEqual(plan["tables"]["MAPSWITCH_MODES"], [[2]])
         self.assertEqual(plan["tables"]["ANTILAG_MAPACTIVATION"], [[0] * 4])
         # Slot 2 gets slot 1's stock values on its own axis, not the CustomROM preset.
@@ -122,6 +122,8 @@ class PlanTest(unittest.TestCase):
         after["mapConfig"]["changedDate"] = "now"
         after["multiMapConfigs"][0]["limit"] = 23.2
         self.assertEqual(p.verify_settings(before, after, {"settings": {}}), [])
+        longer = {**after, "multiMapConfigs": [*after["multiMapConfigs"], {}]}
+        self.assertEqual(p.verify_settings(before, longer, {"settings": {}}), ["the number of slot settings changed"])
         after["multiMapConfigs"][0]["limit"] = 30
         after["multiMapConfigs"][1]["other"] = 1
         self.assertEqual(p.verify_settings(before, after, {"settings": {}}),
@@ -131,6 +133,31 @@ class PlanTest(unittest.TestCase):
         self.config["slot"][0]["torque"]["nm"] = [300, 500]  # 367 kW at 7,000 rpm.
         with self.assertRaisesRegex(p.PlanError, "above the project's limit"):
             self.plan()
+
+    def test_limits_hold_between_points_and_after_rounding(self):
+        self.assertAlmostEqual(p.peak_power([6000, 7500], [550, 445])[0], 351.9, places=1)  # Audit A001-4.
+        for name in ("KF_MDKMAX_GANG_MOD1", "KF_MDKMAX_GANG_MOD2", "KL_MDKMX_ATL_HS"):
+            for side in (self.stock, self.tree):
+                side["tables"][name]["h"] = [1000, 3000, 6000, 7500]
+        self.config["slot"][0]["torque"].update(rpm=[1000, 6000, 7500], nm=[550, 550, 445])
+        with self.assertRaisesRegex(p.PlanError, "351.9 kW near 69"):
+            self.plan()
+        self.setUp()
+        for side in (self.stock, self.tree):
+            side["tables"]["KL_MDKMX_ATL_HS"].update(min=0, factor=4, rows=[[548, 548, 548, 400]])
+            for name in [n for n in side["tables"] if n.startswith("KF_MDKMAX")]:
+                side["tables"][name].update(min=0, factor=4, rows=[[548] * 4 for _ in fake.GEARS])
+        self.config["slot"][0]["torque"]["nm"] = [550, 444]
+        with self.assertRaisesRegex(p.PlanError, "552.0 Nm"):
+            self.plan()
+
+    def test_resampling_is_reported(self):
+        self.stock["tables"]["SPARK"]["rows"] = [[0, 10, 0, 0]]
+        tables = {**self.tree["tables"], "SPARK_MAP2": {**self.tree["tables"]["SPARK_MAP2"], "rows": [[0, 5, 0, 0]]}}
+        for slot in "34":
+            del tables[f"SPARK_MAP{slot}"]
+        self.assertEqual(p.resampled(tables, self.stock), ["SPARK_MAP2 (SPARK_MAP2): -6.67 Nm at 3000 / 0"])
+        self.assertEqual(p.resampled(self.stock["tables"], self.stock), [])
 
     def test_monitors_for_removed_hardware_go_off(self):
         self.settings["mapConfig"].update(dpCelOff=False, opfOff=None)
@@ -143,10 +170,29 @@ class PlanTest(unittest.TestCase):
         with self.assertRaisesRegex(p.PlanError, "Not a clean copy"):
             self.plan()
 
-    def test_id_follows_all_content_and_not_bm3_ids(self):
+    def test_an_incomplete_or_shifted_copy_is_refused(self):
+        def broken(change, message):
+            self.setUp()
+            change(self.tree["tables"])
+            with self.subTest(message), self.assertRaisesRegex(p.PlanError, message):
+                self.plan()
+        broken(lambda t: t.pop("SHARED"), "Missing: SHARED")
+        broken(lambda t: t.pop("SPARK_MAP3"), "Missing: SPARK_MAP3")
+        broken(lambda t: t["KL_MDKMX_ATL_HS"]["h"].__setitem__(-1, 7500), "differ: KL_MDKMX_ATL_HS")
+        broken(lambda t: t["SHARED"].update(factor=0.2), "differ: SHARED")
+        broken(lambda t: t["KF_MDKMAX_GANG_MOD1_MAP2"]["v"].__setitem__(-1, 3), "does not rise: KF_MDKMAX_GANG_MOD1_MAP2")
+
+    def test_id_follows_all_content_and_the_destination(self):
+        def other(**target):
+            return p.plan_change(self.config, {"id": "m1", "name": "Test map", **target}, self.tree, self.stock, self.settings,
+                                 p.changelog_note(CHANGELOG, "Test map"))["plan_id"]
         ids = {self.plan()["plan_id"]}
-        self.tree["saveId"] = "c2"
-        self.assertEqual({self.plan()["plan_id"]}, ids)
+        self.assertNotIn(other(id="m2"), ids)
+        self.assertNotIn(other(vin="other"), ids)
+        for key in ("saveId", "romVersion"):
+            kept, self.tree[key] = self.tree[key], "c2"
+            self.assertNotIn(self.plan()["plan_id"], ids)
+            self.tree[key] = kept
         self.tree["tables"]["SHARED"]["rows"][0] = [1.0, 2.0, 3.0, 4.0]
         self.assertEqual({self.plan()["plan_id"]}, ids)
         self.tree["tables"]["SPARK_MAP4"]["rows"][0][0] = 8  # Not in the plan, still covered.
@@ -166,6 +212,10 @@ class PlanTest(unittest.TestCase):
         after["tables"]["SPARK"]["h"] = [1, 2, 3, 4]
         after["tables"]["MAPSWITCH_MODES"]["rows"] = [[1]]
         self.assertEqual(len(p.verify(self.tree, after, plan)), 3)
+        self.tree["related"], after["related"] = {"HIDDEN": "1"}, {"HIDDEN": "2"}
+        after["tables"]["SPARK"]["units"] = "kg"
+        after["romVersion"] = "y"
+        self.assertEqual(len(p.verify(self.tree, after, plan)), 6)
 
     def test_an_applied_map_needs_nothing(self):
         plan = self.plan()

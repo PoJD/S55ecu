@@ -54,8 +54,14 @@ def plan_channels(wishes, channels, listed=()):
                     too_big.append(name)
     on = sorted(c["name"] for c in channels if c["pid"] in chosen)
     off = sorted(c["name"] for c in channels if c.get("selected") and c["pid"] not in chosen)
-    plan = with_id({"action": "channels", "select": sorted(chosen), "payload": payload(channels, set(listed), chosen)})
+    plan = with_id({"action": "channels", "select": sorted(chosen),
+                    "writes": [["/updatelogchannels", payload(channels, set(listed), chosen)]]})
     return {**plan, "channels": channels, "on": on, "off": off, "missing": missing, "too_big": too_big}
+
+
+def core(plan):
+    """The part the plan ID covers."""
+    return {key: plan[key] for key in ("action", "select", "writes", "plan_id")}
 
 
 def payload(channels, listed, chosen):

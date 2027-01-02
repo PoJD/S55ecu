@@ -1,8 +1,8 @@
 """One signed-in BM3 browser, held in memory and reached over a private socket.
 
 Every request the browser makes passes Gate. Reads are an explicit list, GETs
-included, because some BM3 GETs change data. A write passes once, only if it is
-exactly the request that was armed for an approved plan. Flash, transfer,
+included, because some BM3 GETs change data. A write passes once, in order, only if
+it is exactly the next request of the plan handed over with its ID. Flash, transfer,
 purchase, export and delete endpoints are in no list.
 """
 import json
@@ -17,8 +17,11 @@ import tempfile
 import time
 from urllib.parse import urlsplit
 
+from bm3_plan import digest
+
 HOST = "https://www.bootmod3.net"
 IDLE_SECONDS = 12 * 60 * 60
+APPROVAL_SECONDS = 10 * 60
 # A cloud session's preinstalled browser, or whatever Playwright installed.
 CHROMIUM = next((p for p in (os.environ.get("BM3_CHROMIUM"), "/opt/pw-browsers/chromium")
                  if p and os.path.exists(p)), None)
@@ -39,16 +42,23 @@ SLIM = """async body => {
   const http = angular.element(document.body).injector().get('$http');
   const d = (await http({method: 'POST', url: WS_BASE_URL + '/map/v2/tabletree', data: body})).data;
   if (d.locked) return {error: 'locked'};
-  const tables = {};
+  const tables = {}, related = {};
+  const sum = text => { let a = 0xdeadbeef, b = 0x41c6ce57;
+    for (let i = 0; i < text.length; i++) { const c = text.charCodeAt(i);
+      a = Math.imul(a ^ c, 2654435761); b = Math.imul(b ^ c, 1597334677); }
+    return (a >>> 0).toString(16) + (b >>> 0).toString(16); };
   for (const t of Object.values(d.tableData)) {
-    if (!t.def.core) continue;
+    if (!t.def.core) {  // Not editable. Only a checksum, to see that it stays as it is.
+      related[t.def.id] = sum(JSON.stringify([(t.rows || []).map(r => r.values), (t.hAxis || {}).values, (t.vAxis || {}).values]));
+      continue;
+    }
     const many = (n, a) => Number(n) > 1 && a ? a.values.map(Number) : [0];
     tables[t.def.id] = {ext: t.def.extId, name: t.def.name, units: t.def.units || '',
       min: Number(t.def.min), max: Number(t.def.max), factor: Number(t.def.factor) || 0,
       rows: t.rows.map(r => r.values.map(Number)),
       h: many(t.def.columns, t.hAxis), v: many(t.def.rows, t.vAxis)};
   }
-  return {saveId: d.saveId, romVersion: d.romVersion, tables};
+  return {saveId: d.saveId, romVersion: d.romVersion, tables, related};
 }"""
 CALL = """async q => {
   const http = angular.element(document.body).injector().get('$http');
@@ -81,10 +91,13 @@ class Gate:
     def __init__(self):
         self.armed = None
         self.refused = []
+        self.redirected = False
 
     def arm(self, path, data):
         if path not in WRITES:
             raise SessionError("This operation is not available.")
+        if self.redirected:
+            raise SessionError("BM3 redirected a request to an address outside the lists. No writes in this session.")
         self.armed = (path, json.loads(json.dumps(data)))
 
     def allows(self, method, url, body=None):
@@ -112,11 +125,40 @@ class Gate:
         if self.armed is None or path != self.armed[0]:
             return False
         try:
-            matches = json.loads(body or "") == self.armed[1]  # By value: 550.0 leaves the browser as 550.
+            matches = digest(json.loads(body or "")) == digest(self.armed[1])  # 550.0 equals 550. True is not 1.
         except ValueError:
             matches = False
         self.armed = None  # One attempt, whatever its result.
         return matches
+
+    def follow(self, method, url, body=None):
+        """Chromium follows a redirect without asking. Notice one that leaves the lists, and stop writing."""
+        if not self.allows(method, url, body):
+            self.redirected = True
+
+
+class Approval:
+    """One plan's requests: these, in this order, once each, for a few minutes."""
+
+    def __init__(self, plan):
+        content = {key: value for key, value in plan.items() if key != "plan_id"}
+        if digest(content) != plan.get("plan_id"):
+            raise SessionError("The plan does not match its ID.")
+        if any(path not in WRITES for path, _ in plan["writes"]):
+            raise SessionError("This operation is not available.")
+        self.writes, self.ends = list(plan["writes"]), time.monotonic() + APPROVAL_SECONDS
+        self.known = set(plan.get("maps", ()))
+
+    def take(self, path, data):
+        """Consume the next request. An ID left open in the plan must be a map that is new since then."""
+        if not self.writes or time.monotonic() > self.ends:
+            raise SessionError("No approved request is left. Plan again.")
+        expected_path, expected = self.writes.pop(0)
+        if expected.get("id", "") is None and data.get("id") and data["id"] not in self.known:
+            expected = {**expected, "id": data["id"]}
+        if path != expected_path or digest(data) != digest(expected):
+            self.writes = []
+            raise SessionError("The request is not the next one of the approved plan.")
 
 
 class Browser:
@@ -131,6 +173,8 @@ class Browser:
         context.route_web_socket(re.compile(".*"), lambda ws: ws.close())
         context.route("**/*", self.route)
         self.page = context.new_page()
+        self.approval = None
+        self.page.on("request", lambda r: r.redirected_from and self.gate.follow(r.method, r.url, r.post_data))
 
     def route(self, route):
         request = route.request
@@ -168,7 +212,13 @@ class Browser:
             return self.call(request["method"], request["path"], request.get("data"))
         if kind == "tree":
             return {"status": 200, "data": self.page.evaluate(SLIM, {"mapId": request["map"]})}
+        if kind == "approve":
+            self.approval = Approval(request["plan"])
+            return {"status": 200, "data": None}
         if kind == "write":
+            if self.approval is None:
+                raise SessionError("No plan is approved.")
+            self.approval.take(request["path"], request["data"])
             self.gate.arm(request["path"], request["data"])
             try:
                 return self.call("POST", request["path"], request["data"])

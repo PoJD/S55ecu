@@ -21,11 +21,18 @@ TORQUE_SCALES = tuple(f"K_EDA_MD_ANZ_BS_SCAL_CODE{code}" for code in (0, 1, 4))
 SCALE_STEPS = (10, 15, 20, 25, *range(30, 141, 10))
 SLOT_COUNT = "MAPSWITCH_MODES"
 ANTILAG = "ANTILAG_MAPACTIVATION"
-CONVERSION_CHANGES = {"KWBNMXALU"}  # Seen to differ right after BM3's own conversion, 2027-01-01
+# What BM3's own conversion did to this car's stock map, 2027-01-01: an axis of the global RPM
+# limit differs (its values do not), and six tables have no editable twin. Nothing else may.
+CONVERSION_AXES = {"KWBNMXALU"}
+CONVERSION_MISSING = {"KF_FPLDMAX2", "KF_FPLDMAX3", "KF_FPLDMAX4", "KL_MDKMX_ATL_1", "KL_MDKMX_ATL_2", "SOUNDTUNING1"}
+EDITED = (*GEAR_LIMITS, ENGINE_LIMIT, *PEDAL_TABLES, *TORQUE_SCALES, POWER_SCALE)
+META = ("ext", "name", "units", "min", "max", "factor")
 # 550 Nm is BMW's own peak for this car and for the M2 CS, so the torque monitoring
 # tables stay stock. 350 kW is the project's limit. BMW rates the M2 CS at 331 kW.
 MAX_NM = 550
 MAX_KW = 350
+KW_TOLERANCE = 0.5  # The tables are linear between points, so power bulges there. Also rounding.
+RED_LINE = 7450  # Stock Global RPM Limit.
 GEARS = range(1, 7)
 # The exhaust has no particulate filter and 200-cell catalysts. The owner keeps these
 # monitors, and the speed limiter, off in every map. Without that the car enters limp mode.
@@ -144,9 +151,41 @@ def slot_copy(tables, slot):
 
 def torque(curve, gear, rpm):
     value = interpolate(curve["rpm"], curve["nm"], rpm) * curve.get(f"gear{gear}", 1)
-    need(value <= MAX_NM and value * rpm / 9549 <= MAX_KW + 0.5,
+    need(value <= MAX_NM and value * rpm / 9549.3 <= MAX_KW + KW_TOLERANCE,
          f"Gear {gear} at {rpm:.0f} rpm: {value:.0f} Nm is above the project's limit.")
     return value
+
+
+def peak_power(xs, ys):
+    """Highest kW of a torque line, also between its points: T = a + b n peaks at -a / 2b."""
+    best = (0, 0)
+    for (x, t), (x2, t2) in zip(zip(xs, ys), zip(xs[1:], ys[1:])):
+        slope = (t2 - t) / (x2 - x)
+        top = -(t - slope * x) / (2 * slope) if slope < 0 else x2
+        for n in (x, x2, *([top] if x < top < x2 else [])):
+            best = max(best, ((t + slope * (n - x)) * n / 9549.3, n))
+    return best
+
+
+def check_ceiling(tables, slots):
+    """The rows as they will be stored, in every gear and slot, between the points as well."""
+    engine = tables[ENGINE_LIMIT]
+    for slot in range(1, slots + 1):
+        for gear in GEARS:
+            lines = [(engine["h"], engine["rows"][0])]
+            for name in GEAR_LIMITS:
+                table = tables[name + ("" if slot == 1 else f"_MAP{slot}")]
+                lines.append((table["h"], table["rows"][table["v"].index(gear)]))
+            points = sorted({1000, RED_LINE, *(x for xs, _ in lines for x in xs if 1000 < x < RED_LINE)})
+            for a, b in zip(points, points[1:]):
+                ends = [[interpolate(xs, ys, x) for x in (a, b)] for xs, ys in lines]
+                cuts = sorted({a, b, *(a + (b - a) * (p[0] - q[0]) / (p[0] - q[0] - p[1] + q[1]) for p in ends for q in ends
+                                       if (p[0] - q[0]) * (p[1] - q[1]) < 0)})
+                low = [min(interpolate((a, b), p, x) for p in ends) for x in cuts]
+                power, rpm = peak_power(cuts, low)
+                need(max(low) <= MAX_NM + 1e-6 and power <= MAX_KW + KW_TOLERANCE,
+                     f"Slot {slot}, gear {gear}: {max(low):.1f} Nm and {power:.1f} kW near {rpm:.0f} rpm "
+                     "are above the project's limit.")
 
 
 def gear_rows(table, rows, curve):
@@ -178,14 +217,47 @@ def pedal_rows(config, stock):
     return wanted
 
 
+def rising(axis):
+    return all(a < b for a, b in zip(axis, axis[1:]))
+
+
 def check_base(tree, stock):
-    """Refuse a map whose shared tables are not the stock ones."""
-    drift = [name for name, table in stock["tables"].items()
-             if name in tree["tables"] and name not in (*GEAR_LIMITS, ENGINE_LIMIT, *PEDAL_TABLES, *TORQUE_SCALES, POWER_SCALE,
-                                                              *CONVERSION_CHANGES)
-             and ((table["h"], table["v"]) != (tree["tables"][name]["h"], tree["tables"][name]["v"])
-                  or not same(table, table["rows"], tree["tables"][name]["rows"]))]
+    """Refuse a map that is not a complete conversion of stock with stock's shared tables."""
+    tables, drift = tree["tables"], []
+    missing = stock["tables"].keys() - tables.keys() - CONVERSION_MISSING
+    need(not missing, "Not a clean copy of stock. Missing: " + ", ".join(sorted(missing)[:8]))
+    for name, old in stock["tables"].items():
+        if name in tables:
+            new = tables[name]
+            if [old[k] for k in ("min", "max", "factor")] != [new[k] for k in ("min", "max", "factor")] \
+                    or ((old["h"], old["v"]) != (new["h"], new["v"]) and name not in CONVERSION_AXES) \
+                    or (name not in EDITED and not same(old, old["rows"], new["rows"])):
+                drift.append(name)
     need(not drift, "Not a clean copy of stock. These tables differ: " + ", ".join(sorted(drift)[:8]))
+    switchable = {name[:-5] for name in tables if re.search(r"_MAP[234]$", name)}
+    missing = [f"{name}_MAP{slot}" for name in switchable for slot in (2, 3, 4) if f"{name}_MAP{slot}" not in tables]
+    need(not missing, "A slot is incomplete. Missing: " + ", ".join(sorted(missing)[:8]))
+    uneven = [name for name in tables for base in [re.sub(r"_MAP[234]$", "", name)]
+              if (base in switchable or base in EDITED) and not (rising(tables[name]["h"]) and rising(tables[name]["v"]))]
+    need(not uneven, "An axis does not rise: " + ", ".join(sorted(uneven)[:8]))
+
+
+def resampled(tables, stock):
+    """Where a slot's own axes cannot hold slot 1's stock surface. Worst difference of each table."""
+    found = []
+    for name, table in tables.items():
+        base = stock["tables"].get(re.sub(r"_MAP[234]$", "", name))
+        if base is None or base is table or name in stock["tables"] or name.startswith((*GEAR_LIMITS, POWER_SCALE)):
+            continue
+        grids = []
+        for axis in ("h", "v"):
+            points = sorted({*base[axis], *table[axis]})
+            grids.append(sorted({*points, *((a + b) / 2 for a, b in zip(points, points[1:]))}))
+        gap, x, y = max(((value_at(table, x, y) - value_at(base, x, y), x, y) for x in grids[0] for y in grids[1]),
+                        key=lambda g: abs(g[0]))
+        if abs(gap) > table["factor"] * 0.51 + 1e-9:
+            found.append(f"{name} ({table['name']}): {gap:+.3g} {table['units']} at {x:g} / {y:g}")
+    return found
 
 
 def target_tables(config, tree, stock):
@@ -206,6 +278,7 @@ def target_tables(config, tree, stock):
         wanted.update({name: [[display["torque_nm"] / 8]] for name in TORQUE_SCALES})
         for index in range(1, len(slots) + 1):
             wanted[POWER_SCALE + ("" if index == 1 else f"_MAP{index}")] = [[display["power_ps"] / 8]]
+    check_ceiling({name: {**table, "rows": wanted.get(name, table["rows"])} for name, table in tables.items()}, len(slots))
     return wanted
 
 
@@ -285,10 +358,20 @@ def find_stock(maps):
     return found[0]
 
 
-def plan_create(config, maps):
+def one_car(maps):
+    """The account's only car. Every plan is for it."""
+    cars = {m["vin"] for m in maps if m.get("vin")}
+    need(len(cars) == 1, "Expected exactly one car in the account.")
+    return cars.pop()
+
+
+def plan_create(config, maps, note):
     stock = find_stock(maps)
-    return with_id({"action": "create", "config": config["name"], "map": stock["id"],
-                    "revision": stock.get("saveId"), "maps": sorted(m["id"] for m in maps)})
+    return with_id({"action": "create", "config": config["name"], "car": one_car(maps), "map": stock["id"],
+                    "revision": stock.get("saveId"), "maps": sorted(m["id"] for m in maps), "writes": [
+                        ["/map/crom", {"id": stock["id"]}],
+                        ["/map/rename", {"id": None, "name": config["name"], "desc": note["desc"],
+                                         "version": note["version"]}]]})
 
 
 def changelog_note(text, name):
@@ -314,13 +397,34 @@ def plan_change(config, target, tree, stock, settings, note):
     for name, rows in sorted(target_tables(config, tree, stock).items()):
         if not same(tables[name], rows, tables[name]["rows"]):
             changes[name] = rows
-    plan = with_id({"action": "change", "config": config["name"], "tables": changes,
-                    "settings": target_settings(config, settings),
-                    "start": digest([tables, settings]),
-                    "note": note if changes or note_differs(note, target) else None})
-    # Outside the ID. It binds to all content before and after the change, not to BM3's
-    # names for them, so the owner can approve the change before the copy exists.
-    return {**plan, "map": target["id"], "revision": tree["saveId"]}
+    described = note if changes or note_differs(note, target) else None
+    changed = target_settings(config, settings)
+    # The ID covers the car, this very map and revision, all content before, and each request.
+    return with_id({"action": "change", "config": config["name"], "car": target.get("vin"), "map": target["id"],
+                    "revision": tree["saveId"], "rom": tree["romVersion"], "tables": changes, "settings": changed,
+                    "start": digest([tables, tree.get("related"), settings]), "note": described,
+                    "writes": change_writes(target, tables, changes, settings, changed, described)})
+
+
+def change_writes(target, tables, changes, settings, changed, note):
+    """The exact requests of a change, in order, as the web app sends them."""
+    writes = []
+    if changes:
+        data = {tables[name]["ext"]: {
+            "def": {"extId": tables[name]["ext"]}, "rows": [{"values": row} for row in rows],
+            "vAxis": {"values": tables[name]["v"]}, "hAxis": {"values": tables[name]["h"]}}
+            for name, rows in changes.items()}
+        writes.append(["/map/v2/saveall", {
+            "mapName": target["name"], "mapDesc": note["desc"], "mapVersion": note["version"],
+            "mapId": target["id"], "newMap": False, "newVersion": True,
+            "versionComments": note["comment"], "tableTree": {"tableData": data}}])
+    writes += [["/map/saveconfig", {"id": target["id"], "activeSlot": int(index),
+                                    "mapConfig": {**slot_settings(settings, int(index)), **values}}]
+               for index, values in changed.items()]
+    if note and not changes:
+        writes.append(["/map/rename", {"id": target["id"], "name": target["name"], "desc": note["desc"],
+                                       "version": note["version"]}])
+    return writes
 
 
 def verify(before, after, plan):
@@ -328,10 +432,17 @@ def verify(before, after, plan):
     problems = []
     if before["tables"].keys() != after["tables"].keys():
         return ["The set of tables changed."]
+    if before["romVersion"] != after["romVersion"]:
+        problems.append("the ROM version changed")
+    old, new = (side.get("related") or {} for side in (before, after))
+    problems += [f"{name}: a table outside the editable ones changed" for name in sorted(old.keys() | new.keys())
+                 if old.get(name) != new.get(name)]
     for name, old in before["tables"].items():
         new = after["tables"][name]
         if (old["h"], old["v"]) != (new["h"], new["v"]):
             problems.append(f"{name}: an axis changed")
+        if [old[k] for k in META] != [new[k] for k in META]:
+            problems.append(f"{name}: its definition changed")
         if not same(old, plan["tables"].get(name, old["rows"]), new["rows"]):
             problems.append(f"{name}: " + ("does not match the plan" if name in plan["tables"]
                                            else "changed without being planned"))
@@ -340,8 +451,10 @@ def verify(before, after, plan):
 
 def verify_settings(before, after, plan):
     """BM3 stamps each save and fills slots 2 to 4 from slot 1. Anything else is a problem."""
-    problems = []
     count = 1 + len(before.get("multiMapConfigs") or [])
+    if count != 1 + len(after.get("multiMapConfigs") or []):
+        return ["the number of slot settings changed"]
+    problems = []
     for index in range(1, count + 1):
         expected = {**slot_settings(before, index), **plan["settings"].get(str(index), {})}
         actual = slot_settings(after, index)
@@ -354,14 +467,14 @@ def verify_settings(before, after, plan):
     return problems
 
 
-def report(plan, tree=None):
+def report(plan, now=None):
     """A readable summary without map, revision or account identifiers."""
     lines = [f"Plan {plan['plan_id']} for \"{plan['config']}\""]
     if plan["action"] == "create":
         return "\n".join(lines + ["Convert the stock map to a new CustomROM copy and name it. "
                                   "Table values follow in a second plan."])
     for name, rows in plan["tables"].items():
-        table = tree["tables"][name]
+        table = now["tree"]["tables"][name]
         pairs = [(a, b) for old, new in zip(table["rows"], rows) for a, b in zip(old, new)]
         moved = [(a, b) for a, b in pairs if abs(a - b) > table["factor"] * 0.51]
         low, high = (f(b - a for a, b in moved) for f in (min, max))
@@ -369,6 +482,8 @@ def report(plan, tree=None):
                      f"{low:+.4g} to {high:+.4g} {table['units']}".rstrip(" -"))
     for index, changed in plan["settings"].items():
         lines.append(f"  slot {index} settings: " + ", ".join(f"{k}={v}" for k, v in changed.items()))
+    if on := [key for key in HARDWARE_OFF if plain({**slot_settings(now["settings"], 1), **plan["settings"].get("1", {})}.get(key)) == "true"]:
+        lines.append("  In effect after this, set by the owner's rule: " + ", ".join(on))
     if plan["note"]:
         lines.append(f"  Map version {plan['note']['version']} and this description from CHANGELOG.md:")
         lines += ["    | " + line for line in plan["note"]["desc"].splitlines()]

@@ -59,7 +59,7 @@ def settings():
 
 class FakeBM3:
     def __init__(self):
-        self.signed_in, self.corrupt, self.seen, self.comments = False, False, [], []
+        self.signed_in, self.corrupt, self.seen, self.comments, self.fail = False, False, [], [], None
         self.maps = [{"id": "m0", "name": "Stock", "stock": True, "saveId": "s1", "vin": VIN},
                      {"id": "m9", "name": "Tuner map", "customRom": True, "exportBlocked": True}]
         self.trees, self.settings = {"m0": stock_tree()}, {}
@@ -88,6 +88,8 @@ class FakeBM3:
             return 200, self.maps if self.signed_in else []
         if not self.signed_in:
             return 403, {}
+        if path == self.fail:
+            return 500, {}
         if path == "/map/v2/tabletree":
             return 200, self.raw(self.trees[q["mapId"]])
         if path.startswith("/mapconfig/"):

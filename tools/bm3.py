@@ -61,61 +61,54 @@ def note_for(config):
 
 def build(config):
     """Plan against the account as it is now. Returns the plan and what it was based on."""
-    everything = maps()
+    everything, note = maps(), note_for(config)
+    car = planner.one_car(everything)
     target = planner.find_map(everything, config["name"], (read("GET", "/tunerconfig") or {}).get("id"))
     if target is None:
-        return planner.plan_create(config, everything), None
+        return planner.plan_create(config, everything, note), None
+    planner.need(target.get("vin") in (None, car), "The map belongs to another car.")
     now = {"map": target, "tree": tree(target["id"]), "settings": settings(target["id"])}
-    stock = tree(planner.find_stock(everything)["id"])
-    return planner.plan_change(config, target, now["tree"], stock, now["settings"], note_for(config)), now
+    now["stock"] = tree(planner.find_stock(everything)["id"])
+    return planner.plan_change(config, target, now["tree"], now["stock"], now["settings"], note), now
 
 
 def create(config, plan):
-    write("/map/crom", {"id": plan["map"]})
+    write(*plan["writes"][0])
     added = [m for m in maps() if m["id"] not in plan["maps"]]
-    if len(added) != 1 or not added[0].get("customRom"):
+    if len(added) != 1 or not added[0].get("customRom") or added[0].get("stock") \
+            or any(added[0].get(k) for k in ("mapRequestId", "exportBlocked", "locked")):
         raise session.SessionError("The conversion did not produce one new CustomROM map. Look in the app.")
-    copy = added[0]
-    write("/map/rename", {"id": copy["id"], "name": config["name"], "desc": copy.get("desc"),
-                          "version": copy.get("version")})
+    path, data = plan["writes"][1]
+    write(path, {**data, "id": added[0]["id"]})
     if planner.find_map(maps(), config["name"]) is None:
         raise session.SessionError("The copy exists but was not renamed.")
     return []
 
 
 def change(config, plan, now):
-    target, before, note = now["map"], now["tree"], plan["note"]
-    if plan["tables"]:
-        data = {before["tables"][name]["ext"]: {
-            "def": {"extId": before["tables"][name]["ext"]},
-            "rows": [{"values": row} for row in rows],
-            "vAxis": {"values": before["tables"][name]["v"]},
-            "hAxis": {"values": before["tables"][name]["h"]}} for name, rows in plan["tables"].items()}
-        saved = write("/map/v2/saveall", {
-            "mapName": target["name"], "mapDesc": note["desc"], "mapVersion": note["version"],
-            "mapId": target["id"], "newMap": False, "newVersion": True,
-            "versionComments": f"{note['comment']} Plan {plan['plan_id']}", "tableTree": {"tableData": data}})
-        if not saved or not saved.get("id") or saved.get("error"):
-            raise session.SessionError("BM3 reported a failed save. Read the map before retrying.")
-    for index, changed in plan["settings"].items():
-        write("/map/saveconfig", {"id": target["id"], "activeSlot": int(index),
-              "mapConfig": {**planner.slot_settings(now["settings"], int(index)), **changed}})
-    if note and not plan["tables"]:
-        write("/map/rename", {"id": target["id"], "name": target["name"], "desc": note["desc"],
-                              "version": note["version"]})
+    target, note, done = now["map"], plan["note"], 0
+    # BM3 has no conditional save. This narrows the gap for an edit made elsewhere to a moment.
+    if next((m for m in maps() if m["id"] == target["id"]), None) != target:
+        raise session.SessionError("The map changed since the plan. Nothing was written. Plan again.")
+    try:
+        for path, data in plan["writes"]:
+            saved = write(path, data)
+            if path == "/map/v2/saveall" and (not saved or not saved.get("id") or saved.get("error")):
+                raise session.SessionError("BM3 reported a failed save.")
+            done += 1
+    except session.SessionError as error:
+        raise session.SessionError(f"{error} {done} of {len(plan['writes'])} writes were confirmed. "
+                                   "DO NOT FLASH this map. Plan again to see its state.") from error
     after = next(m for m in maps() if m["id"] == target["id"])
     described = not note or (after["name"] == target["name"] and not planner.note_differs(note, after))
-    return (planner.verify(before, tree(target["id"]), plan)
+    return (planner.verify(now["tree"], tree(target["id"]), plan)
             + planner.verify_settings(now["settings"], settings(target["id"]), plan)
             + ([] if described else ["the map's name, version or description"]))
 
 
 def log_channels():
     """All channels BM3 offers for the car, marked with what the account logs, and the IDs in its own list."""
-    vins = {m["vin"] for m in maps() if m.get("vin")}
-    if len(vins) != 1:
-        raise session.SessionError("Expected exactly one car in the account.")
-    vin = vins.pop()
+    vin = planner.one_car(maps())
     offered = (read("GET", f"/logconfigall/{vin}") or {}).get("channels") or []
     used = {c["pid"]: c for c in (read("GET", f"/logconfig/{vin}") or {}).get("channels") or []}
     known = {c["pid"] for c in offered}
@@ -131,7 +124,8 @@ def channels(args):
         return 0
     if args.approve != plan["plan_id"]:
         raise session.SessionError("Not applied. The ID must match this plan.")
-    write("/updatelogchannels", plan["payload"])
+    session.request({"op": "approve", "plan": bm3_channels.core(plan)})
+    write(*plan["writes"][0])
     problems = bm3_channels.verify(plan, log_channels()[0])
     print("READBACK DOES NOT MATCH.\n  " + "\n  ".join(problems[:20]) if problems else "Saved and read back.")
     return 1 if problems else 0
@@ -162,22 +156,30 @@ def run(args):
         if len(found) != 1:
             raise session.SessionError("Expected exactly one map with this name.")
         data = {**tree(found[0]["id"]), "settings": settings(found[0]["id"])}
-        with os.fdopen(os.open(path, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600), "w") as stream:
+        with os.fdopen(os.open(path, os.O_WRONLY | os.O_CREAT | os.O_NOFOLLOW, 0o600), "w") as stream:
+            os.fchmod(stream.fileno(), 0o600)  # The file may be an old one with wider permissions.
+            stream.truncate()
             json.dump(data, stream)
         print(f"Saved {len(data['tables'])} tables.")
     else:
         config = planner.load_config(args.config.read_text(encoding="utf-8"))
         if args.command == "plan" and args.copy:
             copy, stock = (json.loads(p.read_text()) for p in (args.copy, args.stock))
-            plan, now = planner.plan_change(config, {"id": "offline"}, copy, stock, copy["settings"], note_for(config)), {"tree": copy}
-            print("Offline preview. The ID holds only if the live copy and its settings are identical.")
+            now = {"tree": copy, "stock": stock, "settings": copy["settings"]}
+            plan = planner.plan_change(config, {"id": "offline", "name": config["name"]}, copy, stock, copy["settings"], note_for(config))
+            print("Offline preview of the values. Its ID approves nothing. The live plan has its own.")
         else:
             plan, now = build(config)
-        print(planner.report(plan, now and now["tree"]))
+        print(planner.report(plan, now))
+        if now:
+            tables = {k: {**t, "rows": plan["tables"].get(k, t["rows"])} for k, t in now["tree"]["tables"].items()}
+            for text in planner.resampled(tables, now["stock"]):
+                print("  Not exactly stock between points: " + text)
         if args.command == "plan":
             return 0
         if config["status"] != "approved" or args.approve != plan["plan_id"]:
             raise session.SessionError("Not applied. The config must be approved and the ID must match this plan.")
+        session.request({"op": "approve", "plan": plan})
         problems = create(config, plan) if now is None else change(config, plan, now)
         if problems:
             print("READBACK DOES NOT MATCH. Do not flash.\n  " + "\n  ".join(problems[:20]))

@@ -6,7 +6,8 @@ Two signs of knock control are reported for each pull:
   drops   one cylinder's ignition angle falls 1.5 deg or more against the median of
           all six within about 0.1 s. An indirect sign, for logs without corrections.
   corr    the lowest individual correction, where the log has those channels.
-Neither proves knock. Both say where to look and allow pulls to be compared.
+Neither proves knock. Both say where to look and allow pulls to be compared. This summary
+never clears a car for full load. It does not judge fuel, lambda or temperatures.
 """
 import argparse
 import csv
@@ -19,9 +20,15 @@ CYLINDERS = range(1, 7)
 NAMES = {"time": "time", "accelpedal": "pedal", "enginespeed": "rpm", "gear": "gear",
          "loadactrel": "load", "map": "map", "mafhfm": "air", "iat": "iat",
          "knockdetected": "knock", "bootmod3mapslot": "slot", "mapslot": "slot",
+         "hpfpact": "rail", "hpfptarget": "rail target", "lambdaactbank1": "lambda 1", "lambdaactbank2": "lambda 2",
+         "lambdatarget": "lambda target", "stftbank1ctrlfactword": "trim 1", "stftbank2integ": "trim 2",
+         "torqueatclutchactual": "torque", "torqueatclutchtarget": "torque target", "torquelimitactiveflag": "limit",
          **{f"ignitiontiming{c}": f"angle{c}" for c in CYLINDERS},
          **{f"ignitiontimingcorrcyl{c}": f"corr{c}" for c in CYLINDERS}}
 NEEDED = {"time", "pedal", "rpm", "gear", *(f"angle{c}" for c in CYLINDERS)}
+# Without these a log cannot answer the questions of docs/plan.md, so their absence is printed.
+WANTED = ("slot", "knock", *(f"corr{c}" for c in CYLINDERS), "map", "iat", "rail", "rail target", "lambda 1",
+          "lambda 2", "lambda target", "trim 1", "trim 2", "torque", "torque target", "limit")
 TO_BAR = {"hpa": lambda v: v / 1000, "psia": lambda v: v * 0.0689476,
           "psig": lambda v: v * 0.0689476 + 1.013}
 UNITS = {"map": TO_BAR, "air": {"kg/h": float, "lb/min": lambda v: v * 27.2155},
@@ -58,11 +65,12 @@ def read(stream):
 
 
 def find_pulls(rows, pedal=90, seconds=1.5, gain=500):
-    """Stretches in one gear at full pedal that last and gain engine speed."""
+    """Stretches in one gear and one map slot at full pedal that last and gain engine speed."""
     found, current = [], []
     for row in [*rows, None]:
         on = row is not None and row["pedal"] > pedal and row["gear"] >= 1
-        if on and current and row["gear"] == current[-1]["gear"] and 0 <= row["time"] - current[-1]["time"] < 0.6:
+        if on and current and row["gear"] == current[-1]["gear"] \
+                and row.get("slot") == current[-1].get("slot") and 0 <= row["time"] - current[-1]["time"] < 0.6:
             current.append(row)
             continue
         if current and current[-1]["time"] - current[0]["time"] >= seconds \
@@ -93,14 +101,15 @@ def summary(pull):
     events = drops(pull)
     result = {"gear": round(pull[0]["gear"]), "from": pull[0]["rpm"], "to": pull[-1]["rpm"],
               "seconds": pull[-1]["time"] - pull[0]["time"], "events": events,
-              "knock": sum(bool(row.get("knock")) for row in pull)}
+              "gap": max(b["time"] - a["time"] for a, b in zip(pull, pull[1:])),
+              "knock": sum(bool(row["knock"]) for row in pull) if "knock" in pull[0] else None}
     for name in ("map", "air"):
         if name in pull[0]:
             result[name] = max(row[name] for row in pull)
     if "iat" in pull[0]:
         result["iat"] = (pull[0]["iat"], pull[-1]["iat"])
     if "slot" in pull[0]:
-        result["slot"] = round(median(row["slot"] for row in pull))
+        result["slot"] = pull[0]["slot"]  # find_pulls ends a pull where the slot changes.
     if corrected := [c for c in CYLINDERS if f"corr{c}" in pull[0]]:
         result["corr"] = {c: min(row[f"corr{c}"] for row in pull) for c in corrected}
     return result
@@ -109,7 +118,7 @@ def summary(pull):
 def line(s):
     text = f"gear {s['gear']}  {s['from']:5.0f}-{s['to']:<5.0f} {s['seconds']:4.1f} s"
     if "slot" in s:
-        text = f"slot {s['slot']}  " + text
+        text = f"slot {s['slot']:g}  " + text
     if "map" in s:
         text += f"  MAP {s['map']:.2f} bar"
     if "air" in s:
@@ -122,6 +131,10 @@ def line(s):
         text += f", worst {worst[2]:.1f} deg cyl {worst[0]} at {worst[1]:.0f}"
     if "corr" in s:
         text += "  corr " + " ".join(f"{s['corr'][c]:.1f}" if c in s["corr"] else "-" for c in CYLINDERS)
+    if s["gap"] > 0.15:  # Shorter events than this fall between two rows.
+        text += f"  GAP {s['gap']:.2f} s"
+    if s["knock"] is None:
+        return text + "  knock flag not logged"
     return text + (f"  KNOCK FLAG {s['knock']}" if s["knock"] else "")
 
 
@@ -153,7 +166,10 @@ def main(argv=None):
             continue
         pulls = find_pulls(rows)
         everything += pulls
-        print(f"Log {number}: {len(rows)} rows, {skipped} skipped, {len(pulls)} pulls")
+        print(f"Log {number}: {len(rows)} rows, {skipped} skipped, {len(pulls)} pulls"
+              + ("" if pulls else ". Nothing here says anything about full load"))
+        if missing := [name for name in WANTED if rows and name not in rows[0]]:
+            print("  Not logged: " + ", ".join(missing))
         for pull in pulls:
             print("  " + line(summary(pull)))
     seconds = sum(p[-1]["time"] - p[0]["time"] for p in everything)
