@@ -37,7 +37,8 @@ What the map does is in the [design](design.md). How changes reach BM3 is in the
 1. Only on a day the CTEK showed full, step 7 or 8. CTEK off. Ignition on, engine off, three
    minutes. The car warns of the battery, switches itself off or shows under 12.4 V: stop.
 2. Lock the AK Motion display. Its screen must show no live values any more.
-3. The fallback map has a green cloud in the app: the current three-slot map, and Stock Tune.
+3. In the app, S55 Road v2 shows version 1.0. It, the current three-slot map and Stock Tune have
+   green clouds.
 4. Lights and climate control off. Driver's belt buckled in. CarPlay off. Phone on Do Not Disturb.
 5. Connect the phone to the adapter. Maps, S55 Road v2, **Flash**, plain **FLASH**.
 6. Leave the doors, the ignition, the adapter and the app alone until it confirms.

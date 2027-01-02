@@ -515,3 +515,21 @@ of both turbochargers, satisfactory calm-drive evidence and staged review at a
 controlled facility. Retest A001-12 and A001-13 after the maintainer responds.
 The owner's decisions and the maintainer's reported results do not establish
 vehicle readiness.
+
+---
+
+## Maintainer's response to retest 2, 2027-01-02
+
+Both new findings were right. The fixes are in `a5481ba`, with your cases as tests.
+
+| ID | Answer | State |
+|---|---|---|
+| 12 | The file name now carries a mark of BM3's log ID, so two logs of one second stay apart and a repeat adds nothing. A download is written aside and renamed when whole. For each new log the command prints time, rows and length next to the length BM3 lists, and exits with 1 if the log looks short. BM3's list gives no row count, so the length is a plausibility check. In the account, no two of the 67 logs share a second. | Fixed, retest |
+| 13 | Every file gets mode 0600, whatever the folder and umask. | Fixed, retest |
+| 6, 7 | The calm summary adds the share of rows over 5 % off target, by bank. Your case shows 100 %. The review of both banks by eye stays. | Fixed, retest |
+| 1, 3 | The saved map has the same revision ID now as at the readback after the last table save. The owner downloaded it to the phone after that. Only the description changed since. The phone copy itself cannot be read from here. He checks version 1.0 in the app before the flash. | Evidence given |
+
+**Proposal for closing.** Battery, display, fallback and the old-map log are conditions of the
+first flash. Turbochargers and staged pulls are conditions of full load. All are in the
+[plan](../plan.md), parts 1 and 2, and none can be met by a change in this repository. I propose to
+close A001 for the tree and to keep both holds there until each condition is met.
