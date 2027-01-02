@@ -1,6 +1,7 @@
 import contextlib
 import io
 import json
+import os
 from pathlib import Path
 import socket
 import sys
@@ -207,9 +208,21 @@ class EndToEndTest(unittest.TestCase):
 
     def test_logs_are_downloaded_once(self):
         out = self.folder / "logs"
-        self.assertEqual(self.run_cli("logs", "--out", out), (0, "1 new logs.\n"))
-        self.assertEqual((out / "log_2027-01-02101500.csv").read_text(), "Time,Gear[]\n0,1\n")
+        out.mkdir()
+        out.chmod(0o755)
+        self.addCleanup(os.umask, os.umask(0o022))
+        code, text = self.run_cli("logs", "--out", out)  # Two logs of the same second.
+        self.assertEqual(code, 0, text)
+        self.assertIn("10:15:00 UTC: 2 rows, 1 s, BM3 lists 1 s\n", text)
+        self.assertIn("2 new logs.", text)
+        files = list(out.iterdir())
+        self.assertEqual([(f.stat().st_mode & 0o777, f.read_text()) for f in files], [(0o600, self.bm3.csv)] * 2)
         self.assertEqual(self.run_cli("logs", "--out", out), (0, "0 new logs.\n"))
+        files[0].unlink()
+        self.bm3.csv = self.bm3.csv[:-1]
+        code, text = self.run_cli("logs", "--out", out)
+        self.assertEqual(code, 1)
+        self.assertIn("INCOMPLETE?", text)
         self.assertEqual(self.run_cli("logs", "--out", ROOT / "logs")[0], 2)
         self.assertEqual(self.writes(), [])
 

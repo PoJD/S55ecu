@@ -40,9 +40,14 @@ class CalmTest(unittest.TestCase):
 
     def test_report(self):
         text = "\n".join(calm.report(drive()))
-        for part in ("trim bank 1 1.020", "lambda bank 1 +0.7%", "rail 95% of target", "Not logged: slot",
+        for part in ("trim bank 1 1.020", "lambda bank 1 +0.7% from target, over 5 % off in 0% of rows", "rail 95% of target", "Not logged: slot",
                      "0 in 0 s, too short to compare", "Surges over 40 rpm: 0"):
             self.assertIn(part, text)
+
+        rows = drive()
+        for i, row in enumerate(rows):  # Audit A001: the mean is zero and the mixture is far off.
+            row["lambda 1"] = row["lambda target"] * (1.15 if i % 2 else 0.85)
+        self.assertIn("+0.0% from target, over 5 % off in 100% of rows", "\n".join(calm.report(rows)))
 
 
 if __name__ == "__main__":

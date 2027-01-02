@@ -96,7 +96,8 @@ def fuel(rows):
         if steady and {f"lambda {bank}", "lambda target"} <= rows[0].keys():
             values = [row[f"lambda {bank}"] / row["lambda target"] - 1 for row in steady if row["lambda target"]]
             if values:
-                result.append(f"lambda bank {bank} {mean(values):+.1%} from target")
+                off = sum(abs(v) > 0.05 for v in values) / len(values)  # A mean alone can hide a swing.
+                result.append(f"lambda bank {bank} {mean(values):+.1%} from target, over 5 % off in {off:.0%} of rows")
     if steady and {"rail", "rail target"} <= rows[0].keys():
         values = sorted(row["rail"] / row["rail target"] for row in steady if row["rail target"])
         if values:
