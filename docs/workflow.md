@@ -41,6 +41,8 @@ If the link is refused, request a new one. Do not send a password.
    Keep the current tune in the account as the way back. Before the flash:
    - **Lock the AK Motion display.** Otherwise it blocks the CAN bus and the flash, by the
      owner's experience with this car.
+   - Charge the battery fully. No flash while the car warns of a discharged battery. PTF's
+     flash troubleshooting page asks for a 20 to 50 A charger. The owner's gives 5 A.
    - Connect a battery charger. Lights and climate control off, driver's belt buckled in.
      Leave the doors alone until it ends. These are BM3's own instructions.
    Afterwards, *Reset All* adaptations, as the BM3 manual advises after a new tune.
@@ -55,6 +57,9 @@ the map, reports what happened and proposes a new plan. BM3's version history ke
 state before the save.
 
 ## Record a drive
+
+Before the first flash, one calm log on the old map: second and third gear, 40 to 60 km/h,
+lifting and gently pressing the pedal. The same after the flash compares the jerk, S03.
 
 The channel choice is stored in the account. `tools/bm3.py channels logging/road.toml` shows
 what would be selected, and saves it with `--approve PLAN_ID` after the owner's yes.

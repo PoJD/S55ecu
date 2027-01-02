@@ -18,6 +18,7 @@ Dates and distances are from the owner's service records.
 | Jun 2022 | 42,000 | Plugs |
 | Oct 2022 | 45,000 | SPEC clutch and single-mass flywheel after the original slipped, fuel pressure sensor |
 | Jul 2023 | 47,300 | Crank hub, timing, VANOS, compression test, Eventuri charge pipes and intake |
+| Mar 2025 | | New battery. Found discharged in January 2027 after about two months parked |
 | Jul 2026 | | Oil and filters, as every year |
 
 - **The current map was last changed in 2021, before the Eventuri parts.** It was flashed again
