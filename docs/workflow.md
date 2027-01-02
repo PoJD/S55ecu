@@ -60,9 +60,16 @@ The channel choice is stored in the account. `tools/bm3.py channels logging/road
 what would be selected, and saves it with `--approve PLAN_ID` after the owner's yes.
 
 On 2027-01-02 BM3 accepted both approved saves, but only the standard channels changed. The
-RAM channels stayed as they were, sent in parts or as one list. The cause is unknown. So the
-owner switches RAM channels in the app: *Datalog Settings*, *Configure Channels* (BM3 manual,
-5.4 and 5.5). Whether the phone takes over the saved standard channels is untested.
+phone did not take even those over. What works for standard channels is the app's own
+*Export* and *Import* of the list, a text file with the sections `DEFAULT` and `OTHER`.
+
+The phone offered no advanced (RAM) channels while the car was not connected. It named ROM
+6MC9EEEB. In the account, that is the label of the tuner's CustomROM maps. A CustomROM map
+converted from stock on this account is labelled 020001 instead, with the same software and
+calibration version, and the account lists its RAM channels under 020001. Our guess is that the app
+finds no list for the other label, and that the channels appear after Road v2 is flashed or the
+car is connected. If not, *RAM Channel Source* may point the app to S55-OPF, 020001. Any other
+source could read wrong addresses.
 
 The account already had these RAM channels on, but no log so far has them:
 
