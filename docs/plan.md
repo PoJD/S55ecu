@@ -32,18 +32,17 @@ What the map does is in the [design](design.md). How changes reach BM3 is in the
 
 ## 3. Flash
 
-**Only after Claude has read the log of step 2, and you agree with the settings that are off.**
+**Only after Claude has read the log of step 2.**
 
-1. Power: a 20 to 50 A supply, borrowed or at a garage. Without one, only on the day the CTEK
-   showed full, and the risk is yours. Connect it. Ignition on, engine off, three minutes. The
-   car warns of the battery, switches itself off or shows under 12.4 V: stop.
+1. Only on a day the CTEK showed full, step 7 or 8. CTEK off. Ignition on, engine off, three
+   minutes. The car warns of the battery, switches itself off or shows under 12.4 V: stop.
 2. Lock the AK Motion display. Its screen must show no live values any more.
 3. The fallback map has a green cloud in the app: the current three-slot map, and Stock Tune.
 4. Lights and climate control off. Driver's belt buckled in. CarPlay off. Phone on Do Not Disturb.
 5. Connect the phone to the adapter. Maps, S55 Road v2, **Flash**, plain **FLASH**.
 6. Leave the doors, the ignition, the adapter and the app alone until it confirms.
 7. Adaptations: **Reset All**. Not DME Reset.
-8. Supply off. Unlock the display. Start the engine. No warning light, smooth idle.
+8. Unlock the display. Start the engine. No warning light, smooth idle.
 9. Live Adjust: slot 1 is active.
 10. Tell Claude it is flashed.
 
@@ -90,9 +89,12 @@ the car switched itself off within ten seconds. During a flash that would interr
 write. PTF's troubleshooting page asks for a supply of 20 to 50 A and warns of 2 to 6 A on a low
 battery. The CTEK MXS 5.0 gives 5 A, so with it the battery alone carries the flash. The owner's
 earlier flashes took about two minutes without any charger, but on a healthy battery. This one
-was deeply discharged, which can cost capacity that a voltage reading does not show. Hence
-a real supply, or at least a full battery. 12.4 V is our estimate, not BMW's figure, and only
-a reason to stop. The auditor asks for the supply and a battery test (A001-1).
+was deeply discharged, which can cost capacity that a voltage reading does not show.
+
+**The owner decided on 2027-01-02 to flash on a full battery without a supply, as always.** The
+auditor asks for a supply and a battery test (A001-1). The full charge and the three minutes
+with the ignition on, longer than the flash, are what is left to catch a weak battery. 12.4 V
+is our estimate, not BMW's figure.
 
 The car stands in an underground garage, where the CTEK cannot stay on overnight. So a few
 hours of it only make the start possible, and the alternator, which gives far more, does the
@@ -125,7 +127,7 @@ All* also clears the fuel trims, so the trims of steps 2 and 5 compare only afte
 
 **Off in this map, as in every map this car has had in BM3:** catalyst monitor, OPF monitor and
 the speed limiter. Cold start noise is off as well. The first two follow from the exhaust. The
-speed limiter does not, and is the owner's choice alone.
+speed limiter does not. It stays off by the owner's final decision of 2027-01-02.
 
 ## 4. Advanced channels
 

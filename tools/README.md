@@ -45,7 +45,8 @@ it, and `reduction_pct` for BM3's own Torque By Gear. The planner
 5. with `pedal = "sport"`, copies the Sport pedal curve to the other drive modes,
 6. with `display`, sets the sport display's full scale in every slot,
 7. sets the number of active slots, turns AntiLag off, sets Torque By Gear, and keeps the
-   catalyst and OPF monitors and the speed limiter off, as this car's exhaust needs.
+   catalyst and OPF monitors off, as this car's exhaust needs, and the speed limiter, as the
+   owner decided.
 
 A slot without a curve has 550 Nm in every gear under the raised shared limit. It is not
 stock.

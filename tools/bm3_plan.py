@@ -35,7 +35,8 @@ KW_TOLERANCE = 0.5  # The tables are linear between points, so power bulges ther
 RED_LINE = 7450  # Stock Global RPM Limit.
 GEARS = range(1, 7)
 # The exhaust has no particulate filter and 200-cell catalysts. The owner keeps these
-# monitors, and the speed limiter, off in every map. Without that the car enters limp mode.
+# monitors off in every map, or the car enters limp mode. The speed limiter is off by his final
+# decision of 2027-01-02.
 HARDWARE_OFF = ("dpCelOff", "opfOff", "vmaxOff")
 GEAR_KEYS = dict(zip(GEARS, ("1st", "2nd", "3rd", "4th", "5th", "6th")))
 
