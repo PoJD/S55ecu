@@ -7,6 +7,7 @@ nothing private in this public repository.
 
 - Work from [docs/audit.md](docs/audit.md). Put each review in
   `docs/audit/A001-topic.md` and up, in English. Reply to the owner in Czech.
+- Audit `main`, which is always current. Push reviews there, and nothing outside `docs/audit/`.
 - Report findings. Leave fixes in `tools/`, `maps/` and the other documents to the
   maintainer, so that the review stays independent.
 - Start with the manufacturer's documents ([docs/sources.md](docs/sources.md)). Name

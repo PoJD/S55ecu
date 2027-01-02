@@ -62,5 +62,7 @@ Plan offline from pulled copies whenever possible. Sign in once, for the live pa
 - A new BM3 endpoint goes into the lists in `tools/bm3_session.py` only after its
   effect was read in the web app's code. Some BM3 GETs write. Add a test for it.
 - Run `.venv/bin/python -m unittest discover -s tests` before every commit.
-- Work on the session's branch. Open a pull request only when asked.
+- **Work directly on `main`** (the owner, 2027-01-02, as in aqyecu): no branches, no pull
+  requests. Fetch first. If a harness hands you a branch, merge it into `main` and push `main`.
+  Never rewrite its history.
 - Answer audit findings in `docs/audit/` with the fixing commit.
