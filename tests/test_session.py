@@ -4,6 +4,7 @@ import json
 import os
 import re
 from pathlib import Path
+import pty
 import socket
 import sys
 import tempfile
@@ -101,6 +102,23 @@ class TextTest(unittest.TestCase):
         for text in ("", "https://evil.test/auth/link#t=good-token", link + "1 " + link):
             with self.assertRaises(s.SessionError):
                 s.link_token(text)
+
+    def test_the_link_is_never_echoed(self):  # Audit A002-8. A real terminal, as another process sees it.
+        code = "import sys; sys.path.insert(0, 'tools'); import bm3; print(len(bm3.read_link()))"
+        pid, terminal = pty.fork()
+        if not pid:
+            os.chdir(ROOT)
+            os.execv(sys.executable, [sys.executable, "-c", code])
+        shown = b""
+        while b"Enter: " not in shown:
+            shown += os.read(terminal, 1000)
+        os.write(terminal, b"harmless-marker\n")
+        with contextlib.suppress(OSError):
+            while more := os.read(terminal, 1000):
+                shown += more
+        os.waitpid(pid, 0)
+        self.assertNotIn(b"marker", shown)
+        self.assertIn(b"15", shown)
 
     def test_redaction(self):
         text = s.redact("WBSTESTVEHNCLE123 eyJabc.def.ghi https://x/#t=good-token")
@@ -314,35 +332,89 @@ class EndToEndTest(unittest.TestCase):
         self.assertEqual(code, 2)
         self.assertIn("transmission is DCT, not Manual", text)
 
-    def test_quickstart_asks_before_every_step(self):
-        def start(*answers):
-            """Answers in order. ID stands for the ID of the plan just shown."""
-            output, left = io.StringIO(), list(answers)
+    LINK = "https://bootmod3.net/auth/link#t=good-token"
 
-            def ask(_):
-                answer = left.pop(0)
-                return re.findall(r"^Plan (\w+)", output.getvalue(), re.M)[-1] if answer == "ID" else answer
-            with contextlib.redirect_stdout(output), contextlib.redirect_stderr(output), \
-                    mock.patch.object(s, "start", lambda text: s.link_token(text)), \
-                    mock.patch.object(quickstart, "CONFIG", self.config):
-                return quickstart.main(ask, True), output.getvalue()
-        link = "https://bootmod3.net/auth/link#t=good-token"
+    def quickstart(self, *answers, link=LINK):
+        """Answers in order. ID stands for the ID of the plan just shown. A function acts while the person reads."""
+        output, left = io.StringIO(), list(answers)
+
+        def ask(_):
+            answer = left.pop(0)
+            if callable(answer):
+                answer = answer() or "ID"
+            return re.findall(r"^Plan (\w+)", output.getvalue(), re.M)[-1] if answer == "ID" else answer
+
+        def kept(message):  # One session serves all runs here.
+            return {"data": True} if message["op"] == "logout" else ORIGINAL_REQUEST(message)
+        with contextlib.redirect_stdout(output), contextlib.redirect_stderr(output), \
+                mock.patch.object(s, "start", lambda text: s.link_token(text)), mock.patch.object(s, "request", kept), \
+                mock.patch.object(quickstart, "CONFIG", self.config):
+            code = quickstart.main(ask, True, lambda: link)
+        self.assertEqual(left, [], output.getvalue())
+        return code, output.getvalue()
+
+    def test_quickstart_asks_before_every_step(self):
         self.assertEqual(quickstart.main(lambda _: self.fail("asked"), False), 2)  # Not a person.
-        for answers in (("",), ("i accept",), ("I ACCEPT", "no link")):
-            self.assertEqual(start(*answers)[0], 2)
-        self.assertEqual(self.writes(), [])
-        kept = lambda message: {"data": True} if message["op"] == "logout" else ORIGINAL_REQUEST(message)
-        with mock.patch.object(s, "request", kept):  # One session serves both runs here.
-            code, text = start("I ACCEPT", link, "")
-            self.assertEqual((code, self.writes()), (1, []), text)
-            code, text = start("I ACCEPT", link, "ID", "ID")
+        for answers in (("",), ("i accept",)):
+            self.assertEqual(self.quickstart(*answers)[0], 2)
+        self.assertEqual(self.quickstart("I ACCEPT", link="no link")[0], 2)
+        code, text = self.quickstart("I ACCEPT", "")
+        self.assertEqual((code, self.writes()), (1, []), text)
+        self.assertNotIn("good-token", text)
+        code, text = self.quickstart("I ACCEPT", "ID", "no")  # Stops with an empty copy, and says what it is.
+        self.assertEqual((code, self.writes()), (1, ["/map/crom", "/map/rename"]), text)
+        self.assertIn("NOT finished. DO NOT FLASH it", text)
+        code, text = self.quickstart("I ACCEPT", "ID")
         self.assertEqual(code, 0, text)
-        self.assertEqual(self.writes()[:3], ["/map/crom", "/map/rename", "/map/v2/saveall"])
+        self.assertIn("An earlier run made the copy", text)
+        self.assertEqual(self.writes()[2], "/map/v2/saveall")
         made = self.bm3.maps[-1]
         self.assertEqual(made["name"], "S55 Road v2 quick start")
         self.assertNotIn("monitor", made["desc"])
         self.assertIn("NOT asked for by the config", text)  # The synthetic conversion has them off.
         self.assertIn("It is NOT in the car", text)
+        self.assertEqual(self.quickstart("I ACCEPT")[0], 0)  # Nothing left to do.
+
+    def test_quickstart_refuses_drafts_other_cars_and_foreign_maps(self):  # Audit A002-1, 4 and 5.
+        self.config.write_text(CONFIG.replace('"approved"', '"draft"'))
+        self.assertIn("is a draft", self.quickstart()[1])
+        self.config.write_text(CONFIG)
+        odd = {**planner.load_car("f87-m2c-6mt"), "stock_rom": "1"}  # Marked as confirmed by a local edit.
+        with mock.patch.object(planner, "load_car", lambda *_: odd):
+            self.assertIn("manual F87 M2 Competition only", self.quickstart()[1])
+        for change in ({"transmission": "DCT"}, {"romVersion": "030000"}):
+            self.bm3.odd = change
+            code, text = self.quickstart("I ACCEPT", "ID")
+            self.assertEqual((code, self.writes()[-1]), (2, "/map/crom"), text)
+            self.assertIn("without our name. DO NOT FLASH", text)
+            self.bm3.maps.pop()
+        self.bm3.odd, before = {}, len(self.writes())
+        self.bm3.maps.append({"id": "m5", "name": quickstart.NAME, "customRom": True, "vin": fake.VIN, "desc": "Mine.", **fake.COPY})
+        code, text = self.quickstart("I ACCEPT")
+        self.assertEqual((code, len(self.writes())), (2, before), text)
+        self.assertIn("did not make", text)
+
+    def test_quickstart_plans_again_after_the_answer(self):  # Audit A002-3.
+        def gearbox():
+            self.bm3.maps[0]["transmission"] = "DCT"
+        code, text = self.quickstart("I ACCEPT", gearbox)
+        self.assertEqual((code, self.writes()), (2, []), text)
+        self.bm3.maps[0]["transmission"] = "Manual"
+
+        def switches():
+            self.bm3.settings["m1"]["mapConfig"].update(vmaxOff="false", dpCelOff=False, opfOff=False)
+        code, text = self.quickstart("I ACCEPT", "ID", switches, "")
+        self.assertEqual((code, self.writes()), (1, ["/map/crom", "/map/rename"]), text)
+        self.assertIn("YOUR ACCOUNT CHANGED", text)
+        self.assertEqual(self.quickstart("I ACCEPT", "ID")[0], 0)
+        self.assertEqual(self.bm3.settings["m1"]["mapConfig"]["vmaxOff"], "false")
+
+    def test_quickstart_notices_a_replaced_copy(self):
+        def replaced():
+            self.bm3.maps[-1].update(id="m2")
+            self.bm3.trees["m2"], self.bm3.settings["m2"] = self.bm3.trees["m1"], self.bm3.settings["m1"]
+        code, text = self.quickstart("I ACCEPT", "ID", replaced)
+        self.assertEqual((code, self.writes()), (2, ["/map/crom", "/map/rename"]), text)
 
     def test_an_edit_elsewhere_or_half_a_write_is_reported(self):
         self.run_cli("apply", self.config, "--approve", self.plan_id())
@@ -352,10 +424,16 @@ class EndToEndTest(unittest.TestCase):
             result = build(config)
             self.bm3.maps[-1]["saveId"] = "other"
             return result
-        with mock.patch.object(bm3, "build", edited):
-            code, text = self.run_cli("apply", self.config, "--approve", change)
-        self.assertEqual((code, len(self.writes())), (2, 2), text)
-        self.assertIn("Nothing was written", text)
+        def switched(config):
+            result = build(config)
+            self.bm3.settings["m1"]["mapConfig"]["vmaxOff"] = "false"
+            return result
+        for changed in (edited, switched):
+            with mock.patch.object(bm3, "build", changed):
+                code, text = self.run_cli("apply", self.config, "--approve", change)
+            self.assertEqual((code, len(self.writes())), (2, 2), text)
+            self.assertIn("Nothing was written", text)
+            self.bm3.settings["m1"]["mapConfig"]["vmaxOff"] = "true"
         self.bm3.fail = "/map/saveconfig"
         code, text = self.run_cli("apply", self.config, "--approve", change)
         self.assertEqual(code, 2)

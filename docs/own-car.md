@@ -62,15 +62,17 @@ More than 550 Nm or 350 kW is refused. 550 Nm is BMW's own peak, so its torque m
 
 ## 3. Sign in and take your stock map
 
-Get a sign-in link as in the [workflow](workflow.md#sign-in), on a computer or phone. Copy it, do not open it.
+Open <https://www.bootmod3.net/www/index.html#/login>, enter your e-mail, and **copy** the link BM3 sends. Do not open it. It
+works once, for a few minutes, and it is a password for that time: **paste it only into the tool**, not into a chat, an issue or a
+screenshot.
 
 ```sh
-.venv/bin/python tools/bm3.py login                       # paste the link, Enter, Ctrl-D
+.venv/bin/python tools/bm3.py login                       # asks for the link and does not show it
 .venv/bin/python tools/bm3.py pull "Stock Tune" --out ~/bm3/stock.json
 .venv/bin/python tools/bm3.py plan maps/my-road.toml      # says at once if it is another car
 ```
 
-Treat the link like a password. Your session stays in the memory of a browser on your computer.
+Your session stays in the memory of a browser on your computer until `logout`.
 
 ## 4. Create the copy, then fill it
 
@@ -88,7 +90,8 @@ Nothing is written until you repeat a plan's ID. Read each plan before you do.
 
 4. `plan` without files now lists every table and setting that would change. Look for
    *Switched off after this*. Then `apply` with its new ID.
-5. It must end with **Applied and read back**. Anything else: do not flash that map.
+5. It must end with **Applied and read back**. Anything else, or stopping between the two plans, leaves a copy that is **not
+   finished. Do not flash it.** `plan` again shows what is missing. Or delete the copy in BM3.
 6. `.venv/bin/python tools/bm3.py logout`.
 
 To change a value later, edit the config, raise `version`, and repeat from *plan*.
@@ -97,17 +100,15 @@ To change a value later, edit the config, raise `version`, and repeat from *plan
 
 1. Choose the log channels: `channels logging/road.toml`, then the same with `--approve PLAN_ID`.
    If the phone does not take them over, choose them in the app.
-2. **Log a calm drive on your present map.** You need it for comparison.
-3. Have the present map and Stock Tune downloaded on the phone as a way back.
-4. Flash by PTF's instructions, **on a stable supply of 20 to 50 A**. A failed flash can leave the car standing.
-5. A calm drive first, half throttle at most, in every slot. Read the log with
-   `bm3_calm.py` and [Reading a log](log-review.md).
-6. Single pulls in third after that, first to 5,000 rpm, on a dyno or a closed track. Then the rest as
-   in the [plan](plan.md), part 1, from step 6.
+2. **Log a calm drive on your present map. It must pass** [these points](log-review.md#what-a-calm-drive-must-show). If it does not,
+   repair the car first.
+3. Everything in [Before you flash](quick-start.md#3-before-you-flash), then flash by PTF's instructions.
+4. A calm drive, half throttle at most, in every slot. The same points must pass again.
+5. Single pulls in third after that, first to 5,000 rpm, on a dyno or a closed track, each log read before the
+   next. Then the rest as in the [plan](plan.md), part 1, from step 6.
+   [What ends the pulls](log-review.md#what-ends-the-pulls).
 
-**Stop** for a warning light, misfire, rattle, smoke or smell of fuel, for a cylinder whose ignition
-keeps being corrected at one engine speed, for lean lambda, and for rail pressure or boost that
-falls away from its target.
+[If something is wrong](quick-start.md#if-something-is-wrong): smoke, fuel smell or a leak means engine off and away from the car, not another flash.
 
 To tell us how it went, open an issue with the *Result on a car* form.
 

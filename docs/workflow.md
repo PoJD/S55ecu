@@ -11,7 +11,8 @@ The owner needs the phone and the chat. Everything else runs in the cloud sessio
    appears. That step is always the owner's.
 4. In the e-mail, **hold the sign-in link and copy it. Do not open it.** It works once,
    for about 15 minutes.
-5. Paste the link into the chat. The 8-digit code is not needed.
+5. Paste the link into the chat. **This is for the owner with his own Claude session only.** Everyone else pastes it into
+   the tool on their own computer, see [own car](own-car.md#3-sign-in-and-take-your-stock-map). The 8-digit code is not needed.
 
 Claude passes the link to `tools/bm3.py login` on standard input. The session lives in the
 memory of one background browser, and nothing is saved. Claude keeps it open until the owner

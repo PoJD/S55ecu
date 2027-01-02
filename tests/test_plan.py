@@ -81,7 +81,7 @@ class PlanTest(unittest.TestCase):
         self.settings = fake.settings()
 
     def plan(self):
-        return p.plan_change(self.config, {"id": "m1", "vin": "car", "name": "Test map"}, self.tree, self.stock, self.settings,
+        return p.plan_change(self.config, {"id": "m1", "vin": "car", "name": "Test map", **fake.COPY}, self.tree, self.stock, self.settings,
                              p.changelog_note(CHANGELOG, "Test map"))
 
     def test_plan_contents(self):
@@ -178,7 +178,7 @@ class PlanTest(unittest.TestCase):
         tables = {**self.tree["tables"], "KF_ZW_PF1_MAP2": {**self.tree["tables"]["KF_ZW_PF1_MAP2"], "rows": [[0, 5, 0, 0]]}}
         for slot in "34":
             del tables[f"KF_ZW_PF1_MAP{slot}"]
-        self.assertEqual(p.resampled(tables, self.stock), ["KF_ZW_PF1_MAP2 (KF_ZW_PF1_MAP2): -6.67 Nm at 3000 / 0"])
+        self.assertEqual(p.resampled(tables, self.stock), [("KF_ZW_PF1_MAP2", "KF_ZW_PF1_MAP2 (KF_ZW_PF1_MAP2): -6.67 Nm at 3000 / 0")])
         self.assertEqual(p.resampled(self.stock["tables"], self.stock), [])
 
     def test_monitors_for_removed_hardware_go_off(self):
@@ -200,6 +200,46 @@ class PlanTest(unittest.TestCase):
         with self.assertRaisesRegex(p.PlanError, "Not a clean copy"):
             self.plan()
 
+    def test_conflicting_evidence_about_the_car_is_refused(self):  # Audit A002-1 and 2.
+        for side, name in ((self.stock, "stock map"), (self.tree, "copy")):
+            for rom in ("other", None):
+                kept, side["romVersion"] = side["romVersion"], rom
+                with self.subTest(name, rom=rom), self.assertRaisesRegex(p.PlanError, f"{name}'s tables are of ROM|different ROMs"):
+                    self.plan()
+                side["romVersion"] = kept
+        note = p.changelog_note(CHANGELOG, "Test map")
+        for change in ({"transmission": "DCT"}, {"engineType": "S55"}, {"fullVehicleString": "X-S55-B30-F082-HG_"}, {"fullVehicleString": None},
+                       {"transmission": None}, {"romVersion": "048983"}, {"romVersion": None}):
+            target = {"id": "m1", "vin": "car", "name": "Test map", **fake.COPY, **change}
+            with self.subTest(change=change), self.assertRaisesRegex(p.PlanError, "copy does not belong"):
+                p.plan_change(self.config, target, self.tree, self.stock, self.settings, note)
+        for sides in ((self.stock, self.tree), (self.stock,), (self.tree,)):
+            for side in sides:
+                side["tables"]["KWBNMXALU"]["rows"] = [[7600]]
+            with self.assertRaisesRegex(p.PlanError, "rpm limit is 7600"):
+                self.plan()
+            for side in sides:
+                side["tables"]["KWBNMXALU"]["rows"] = [[7450]]
+        self.plan()
+
+    def test_an_unknown_deviation_from_stock_stops_the_plan(self):  # Audit A002-6.
+        for side in (self.stock, self.tree):
+            side["tables"]["KF_ZW_PF1"]["rows"] = [[5, 9, 5, 8]]
+        with self.assertRaisesRegex(p.PlanError, "profile does not know it: KF_ZW_PF1_MAP2"):
+            self.plan()
+        self.config["car"]["conversion_resampled"] = ["KF_ZW_PF1"]
+        plan = self.plan()
+        self.assertEqual(len(plan["deviations"]), 1)  # Slot 2 only. Slots 3 and 4 are not used here.
+        self.assertIn("Not exactly stock between points: KF_ZW_PF1_MAP2", p.report(plan, {"tree": self.tree, "settings": self.settings}))
+
+    def test_a_switch_in_another_slot_is_shown(self):
+        self.settings["mapConfig"].update(dpCelOff=None, opfOff=None, vmaxOff=None)
+        self.settings["multiMapConfigs"][0]["vmaxOff"] = "true"
+        del self.config["switched_off"]
+        text = p.report(self.plan(), {"tree": self.tree, "settings": self.settings})
+        self.assertIn("Slot 2's own settings also switch off: speed limiter (NOT asked for", text)
+        self.assertNotIn("Switched off after this", text)
+
     def test_an_incomplete_or_shifted_copy_is_refused(self):
         def broken(change, message):
             self.setUp()
@@ -217,17 +257,16 @@ class PlanTest(unittest.TestCase):
 
     def test_id_follows_all_content_and_the_destination(self):
         def other(**target):
-            return p.plan_change(self.config, {"id": "m1", "vin": "car", "name": "Test map", **target}, self.tree, self.stock, self.settings,
+            return p.plan_change(self.config, {"id": "m1", "vin": "car", "name": "Test map", **fake.COPY, **target}, self.tree, self.stock, self.settings,
                                  p.changelog_note(CHANGELOG, "Test map"))["plan_id"]
         ids = {self.plan()["plan_id"]}
         self.assertNotIn(other(id="m2"), ids)
         self.assertNotIn(other(vin="other"), ids)
         with self.assertRaisesRegex(p.PlanError, "which car"):
             other(vin=None)
-        for key in ("saveId", "romVersion"):
-            kept, self.tree[key] = self.tree[key], "c2"
-            self.assertNotIn(self.plan()["plan_id"], ids)
-            self.tree[key] = kept
+        kept, self.tree["saveId"] = self.tree["saveId"], "c2"
+        self.assertNotIn(self.plan()["plan_id"], ids)
+        self.tree["saveId"] = kept
         self.tree["tables"]["SHARED"]["rows"][0] = [1.0, 2.0, 3.0, 4.0]
         self.assertEqual({self.plan()["plan_id"]}, ids)
         self.tree["tables"]["KF_ZW_PF1_MAP4"]["rows"][0][0] = 8  # Not in the plan, still covered.

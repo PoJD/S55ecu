@@ -21,7 +21,13 @@ def dct_stock():
     """A DCT as we imagine it: its own limit table and a seventh gear."""
     tree = fake.stock_tree()
     tree["tables"]["KL_MDKMX_ATL_DKG"] = fake.table("KL_MDKMX_ATL_DKG", [[550, 550, 550, 400]], fake.RPM)
+    tree["tables"]["EXTRA"] = fake.table("EXTRA", [[1]])
     return {**tree, "identity": {**p.identity(fake.CAR), "transmission": "DCT"}}
+
+
+def pulled_copy(stock, gearbox):
+    made = {**fake.COPY, "transmission": gearbox}
+    return {**fake.converted(stock), "settings": fake.settings(), "identity": p.identity(made), "map": made}
 
 
 class CarTest(unittest.TestCase):
@@ -53,6 +59,17 @@ class CarTest(unittest.TestCase):
             with self.subTest(new=new), self.assertRaises(p.PlanError):
                 p.load_car("other", self.folder)
 
+    def test_gearbox_gears_and_limit_belong_together(self):  # Audit A002-2.
+        dct = OURS.replace('"Manual"', '"DCT"')
+        whole = dct.replace("gears = 6", "gears = 7").replace("KL_MDKMX_ATL_HS", "KL_MDKMX_ATL_DKG")
+        for text in (dct, OURS.replace("gears = 6", "gears = 7"), OURS.replace("KL_MDKMX_ATL_HS", "KL_MDKMX_ATL_DKG"),
+                     whole, OURS.replace('converted_rom = "020001"', 'converted_rom = ""')):  # Confirmed, but the gearbox is not known.
+            self.save("other.toml", text)
+            with self.assertRaises(p.PlanError):
+                p.load_car("other", self.folder)
+        self.save("other.toml", whole.replace('"readback"', '"candidate"'))
+        self.assertEqual(p.load_car("other", self.folder)["gears"], 7)
+
     def test_another_car_is_refused(self):
         car = p.load_car("f87-m2c-6mt")
         p.check_car(car, p.identity(fake.CAR))
@@ -71,16 +88,17 @@ class CarTest(unittest.TestCase):
 
     def test_from_a_pulled_dct_to_a_preview_of_its_own_tables(self):
         stock = dct_stock()
-        copy = {**fake.converted(stock), "settings": fake.settings()}
-        del copy["tables"]["KWBNMXALU"]
+        copy = pulled_copy(stock, "DCT")
+        del copy["tables"]["EXTRA"]
         code, text = self.run_cli("car", self.save("stock.json", stock), self.save("copy.json", copy))
         self.assertEqual(code, 0, text)
         draft = tomllib.loads(text)
         self.assertEqual((draft["transmission"], draft["gears"], draft["engine_limit"]), ("DCT", 7, "KL_MDKMX_ATL_DKG"))
-        self.assertEqual((draft["status"], draft["conversion_missing"]), ("candidate", ["KWBNMXALU"]))
+        self.assertEqual((draft["status"], draft["conversion_missing"]), ("candidate", ["EXTRA"]))
+        self.assertEqual((draft["converted_rom"], draft["conversion_resampled"]), ("020001", []))
         self.save("my-dct.toml", text)
         config = p.load_config(CONFIG.replace("f87-m2c-6mt", "my-dct").replace("gear2 = 0.5", "gear7 = 0.5"), self.folder)
-        plan = p.plan_change(config, {"id": "m", "vin": "v", "name": "Test map"}, copy, stock, copy["settings"],
+        plan = p.plan_change(config, {"id": "m", "vin": "v", "name": "Test map", **fake.COPY, "transmission": "DCT"}, copy, stock, copy["settings"],
                              p.map_note(config, CHANGELOG))
         self.assertEqual(plan["tables"]["KL_MDKMX_ATL_DKG"], [[550, 550, 550, 444]])
         self.assertNotIn("KL_MDKMX_ATL_HS", plan["tables"])
@@ -88,7 +106,7 @@ class CarTest(unittest.TestCase):
 
     def test_the_offline_preview_checks_the_car(self):
         stock = dct_stock()
-        copy = self.save("copy.json", {**fake.converted(stock), "settings": fake.settings()})
+        copy = self.save("copy.json", pulled_copy(stock, "Manual"))
         config = self.save("map.toml", CONFIG.replace('base = "stock"', 'base = "stock"\nversion = "1.0"\ndescription = "Mine."'))
         code, text = self.run_cli("plan", config, "--copy", copy, "--stock", self.save("stock.json", stock))
         self.assertEqual(code, 2)
@@ -97,8 +115,12 @@ class CarTest(unittest.TestCase):
         code, text = self.run_cli("plan", config, "--copy", copy, "--stock", self.save("stock.json", stock))
         self.assertEqual(code, 0, text)
         self.assertIn("| Mine.", text)
+        other = self.save("other.json", pulled_copy(stock, "DCT"))
+        self.assertEqual(self.run_cli("plan", config, "--copy", other, "--stock", self.save("stock.json", stock))[0], 2)
         del stock["identity"]
-        self.assertIn("NOT CHECKED", self.run_cli("plan", config, "--copy", copy, "--stock", self.save("stock.json", stock))[1])
+        code, text = self.run_cli("plan", config, "--copy", copy, "--stock", self.save("stock.json", stock))
+        self.assertEqual(code, 2)
+        self.assertIn("Pull both maps again", text)
 
     def test_table_needs_no_account(self):
         code, text = self.run_cli("table", ROOT / "maps" / "road-v2.toml", "--at", "2500,6000")

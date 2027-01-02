@@ -9,6 +9,8 @@ engine_type = "S55-OPF"
 transmission = "Manual"
 chassis = "F087"
 stock_rom = "048983"
+# What BM3 calls the ROM after its own conversion of that map to CustomROM.
+converted_rom = "020001"
 
 gears = 6
 engine_limit = "KL_MDKMX_ATL_HS"  # Maximum Torque Limit (6MT), shared by all slots
@@ -25,3 +27,6 @@ bmw_kw_rpm = [5230, 7000]
 # global RPM limit differs, its values do not, and six tables have no editable twin.
 conversion_axes = ["KWBNMXALU"]
 conversion_missing = ["KF_FPLDMAX2", "KF_FPLDMAX3", "KF_FPLDMAX4", "KL_MDKMX_ATL_1", "KL_MDKMX_ATL_2", "SOUNDTUNING1"]
+# Tables that slots 2 to 4 hold on other axes, so that they miss stock a little between points.
+# How much and where: docs/design.md.
+conversion_resampled = ["KF_ATL_PVERD", "KF_DZWMIN_SPORT_SOT", "KL_TD_SOUND_MX_SPORT"]

@@ -19,6 +19,7 @@ fetch('/liketuner/1').catch(() => 0); fetch('/map/export', {method: 'POST', body
   data: {token: location.hash.slice(3)}})">Sign in to bootmod3 in this browser</button>"""
 VIN = "FAKEFAKEFAKE12345"
 CAR = {"engineType": "S55-OPF", "transmission": "Manual", "romVersion": "048983", "fullVehicleString": "X-S55-B30-F087-HG__"}
+COPY = {**CAR, "romVersion": "020001"}
 RPM = [1000, 3000, 5000, 7000]
 GEARS = [0, 1, 2, 3, 4, 5, 6, 7]
 
@@ -40,12 +41,12 @@ def stock_tree():
         for mode, half in enumerate((50, 40, 50)):  # Sport reaches 30 % with less pedal.
             made.append(table(f"KF_PEDAL_{mode}{end}", [[0] * 4, [30] * 4, [100] * 4], RPM, [0, half, 100]))
     made += [table(name, [[7]], factor=1) for name in sorted(SWITCHABLE - {t["name"] for t in made})]
-    return {"saveId": "s1", "romVersion": "x", "tables": {t["name"]: t for t in made}}
+    return {"saveId": "s1", "romVersion": "048983", "tables": {t["name"]: t for t in made}}
 
 
 def converted(stock):
     tree = copy.deepcopy(stock)
-    tree["saveId"] = "c1"
+    tree["saveId"], tree["romVersion"] = "c1", COPY["romVersion"]
     for name in sorted(SWITCHABLE):
         for slot in "234":
             other = copy.deepcopy(stock["tables"][name])
@@ -109,7 +110,7 @@ class FakeBM3:
         if path.startswith("/mapconfig/"):
             return 200, self.settings[path.rsplit("/", 1)[1]]
         if path == "/map/crom":
-            self.maps.append({"id": "m1", "name": "Stock CustomROM", "customRom": True, "vin": VIN, **self.odd})
+            self.maps.append({"id": "m1", "name": "Stock CustomROM", "customRom": True, "vin": VIN, **COPY, **self.odd})
             self.trees["m1"], self.settings["m1"] = converted(self.trees[q["id"]]), settings()
         elif path == "/map/rename":
             next(m for m in self.maps if m["id"] == q["id"]).update(

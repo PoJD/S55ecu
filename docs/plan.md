@@ -86,8 +86,11 @@ A failed or stuck flash: disconnect nothing, leave the ignition on, send a scree
 
 ## Stop at once
 
-Lift and end the test for a warning light, misfire, rattle, smoke, a smell of fuel, or a whistle
-that gets louder or turns into scraping. Send the log.
+Lift and end the test for a warning light, misfire, rattle, or a whistle that gets louder or turns
+into scraping. Send the log.
+
+**Smoke, a smell of fuel or a leak: stop where it is safe, engine off, get out.** No start and no
+flash until the cause is found.
 
 # Part 2: why, and how it is read
 

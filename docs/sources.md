@@ -73,6 +73,7 @@ Checked 2027-01-02. The training documents are BMW's, in copies hosted by others
 [one database](https://sixinline.hu/en/valto-kereso/valtok/gs6-45bz) we could read gives it for the F11 535i version only.
 It may well be the nominal figure. BMW still sells this car with 550 Nm on the manual, so **our 550 Nm is BMW's own use
 of the gearbox, not headroom we found**. The owner reports about 770 Nm with the tuner's map and the gearbox held. One car
-is no rating, and its original clutch slipped by 2022. So the DCT has proven reserve with BMW, the manual only with owners.
+is no rating, and its original clutch slipped by 2022. The DCT's 600 Nm in the M4 GTS are BMW's use in another car with its own
+software. **None of this is a proven reserve** for either gearbox in an M2 Competition.
 
 The two bulletins are North American, hosted by NHTSA. European coverage is unchecked.

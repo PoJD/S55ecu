@@ -13,7 +13,8 @@ The engine is the same. This is what we know from one manual car's stock map, an
 | | |
 |---|---|
 | **Same** | BMW gives both gearboxes 550 Nm and 302 kW in the M2 Competition, and 550 Nm and 331 kW in the M2 CS. In our stock map *Maximum Torque Limit (DCT)* and *(6MT)* hold equal values. |
-| **Strength** | The DCT is not the weak part. BMW runs the same type, GS7D36BG, with 600 Nm in the M4 GTS. See [the gearboxes](sources.md#the-gearboxes). So curves up to our 550 Nm and about CS power stay within what BMW itself does with it. |
+| **Strength** | BMW runs the same type, GS7D36BG, with 600 Nm in the M4 GTS. See [the gearboxes](sources.md#the-gearboxes). That is another car with its own software. It makes 550 Nm plausible and proves no reserve in yours. |
+| **What BM3 calls it** | We have seen only *Manual*. The tools take any other word as a DCT, as long as the profile is a candidate. |
 | **Other table** | So the shared limit of a DCT should be `KL_MDKMX_ATL_DKG`. Not confirmed on a car. |
 | **Seventh gear** | The gear tables have rows for it, and a curve takes `gear7`. BM3's own Torque By Gear stops at 6th. |
 | **Other ratios** | The DCT is shorter: first 4.806 against 4.110, second 2.593 against 2.315, third 1.701 against 1.542. The same Nm push about 17, 12 and 10 % harder. For our traction multiply `gear1` to `gear3` by about 0.86, 0.89 and 0.91. |
@@ -37,12 +38,12 @@ your car and names what differs. Then:
 This reads your file only. It writes names and limits, no table contents. Check every line:
 
 - `engine_type`, `transmission`, `chassis`, `stock_rom`: what BM3 says about your car. Leave them.
-- `gears`, `engine_limit`: from the gearbox. For anything but a manual the tool assumes 7 and the DCT table.
+- `gears`, `engine_limit`: from the gearbox. For anything but a manual the tool takes 7 and the DCT table, and refuses another pair.
 - `stock_nm`: the highest value of that limit. **If it is not 550, stop and open an issue.** The 550 Nm and 350 kW
   limits rest on the M2 Competition and M2 CS.
 - `bmw_nm`, `bmw_kw` and their ranges: BMW's published output for your car, with the sheet named in `evidence`.
   Find it on [newsroom.bmwgroup.com](https://newsroom.bmwgroup.com). The pictures draw it as stock.
-- `red_line`: from *Global RPM Limit*.
+- `red_line`: from *Global RPM Limit*. The tools refuse a map whose limit differs, since power is checked up to it.
 - `name` and `evidence`: yours to write. `status` stays `candidate`.
 
 Put `car = "f87-m2c-dct"` in your own config in `maps/`, and try it with `table`.
@@ -59,12 +60,14 @@ A candidate needs one more word on every `apply`: `--unproven`. It says that you
    .venv/bin/python tools/bm3.py car ~/bm3/stock.json ~/bm3/copy.json
    ```
 
-3. Take over the two `conversion_` lines. They are differences that BM3's conversion made by itself.
-   The comments below must say **none** twice: no changed values, no lacking slot tables. If not, stop and open an issue.
+3. Take over `converted_rom` and the three `conversion_` lines. They are what BM3's conversion did by itself. Without them the second plan is refused.
+   The last two comments must say **none**: no changed values, no lacking slot tables. If not, stop and open an issue.
+   `conversion_resampled` names tables that slots 2 to 4 cannot hold exactly. Ours are compressor map, burble timing and burble duration. **If yours
+   names anything else, above all ignition, lambda, knock or load, stop and open an issue.**
 4. Preview offline with `--copy` and `--stock`. In the list, your own gearbox's *Maximum Torque Limit* must appear, not the other one.
 5. `plan` and `apply --unproven` again. It must end with **Applied and read back**.
 
-That is enough for a first pull request. The status then becomes `readback`.
+That is enough for a first pull request. The status then becomes `readback`. We also add your gearbox's name to the list in the code.
 
 ## 3. Drive it, if you want to go on
 
@@ -78,11 +81,13 @@ First with the present map, then with the new one, always with a log:
 | The same in the other slots | Slots differ as planned |
 | Three pulls in a row, and a long one in fourth | Heat, and ignition retard that short pulls miss |
 
-Stop rules are in [step 5](own-car.md#5-log-flash-log). These channels decide, next to those in [`logging/road.toml`](../logging/road.toml):
+Stop rules are in [Reading a log](log-review.md#what-ends-the-pulls). These channels decide, next to those in [`logging/road.toml`](../logging/road.toml):
 *Torque at Clutch (Actual)* and *(Target)*, *Torque Limit Active (Flag)*, *Map Slot*, *Gear*, the six ignition corrections,
 lambda of both banks, rail pressure and boost with their targets.
 
-**The proof** is a slot with less torque than stock: clutch torque stays at your curve while the stock map would give more.
+**Evidence, not proof,** is a slot with less torque than stock: clutch torque stays at your curve where your stock log goes higher, *Torque Limit
+Active* says so, and another slot with another curve differs in the same way. Clutch torque is the engine computer's own estimate. Following a
+curve alone does not show which limit acted, or that the gearbox is watched correctly.
 
 ## 4. Send a pull request
 

@@ -22,28 +22,55 @@ git clone https://github.com/PoJD/S55ecu && cd S55ecu && ./tools/setup_cloud.sh
 ## 2. Put the maps into your account
 
 Ask BM3 for a sign-in e-mail on <https://www.bootmod3.net/www/index.html#/login>. **Copy the link in it, do not open it.**
+It is a password for a few minutes: paste it only into the tool, never into a chat, an issue or a screenshot.
 
 ```sh
 .venv/bin/python tools/quickstart.py
 ```
 
-It shows the disclaimer, checks that the car is the right one, and asks twice for a plan's ID: once to copy your
-stock map, once to fill the copy. It reads everything back and signs out. Your other maps are not touched.
-Your emission monitors and speed limiter stay as they are.
+It shows the disclaimer, checks the car, and asks twice for a plan's ID: once to copy your stock map, once to
+fill the copy. Before each step it looks at your account again, and if something changed you get a new plan. Then it reads
+everything back and signs out. Your other maps are not touched. Emission monitors and speed limiter
+stay as they are, and the plan names any that is off. AntiLag goes off.
 
-## 3. Flash
+| It ends with | Then |
+|---|---|
+| **"S55 Road v2 quick start" is in your account** | Go on with step 3 |
+| Stopped, after the first ID | The copy exists but is **not finished. Do not flash it.** Run the tool again, or delete the copy in BM3 |
+| READBACK DOES NOT MATCH, or "writes were confirmed" | **Do not flash it.** Delete the copy in BM3 and start again. If it happens twice, open an issue |
+| The account already has a map of that name | Not ours, or an older version. Rename or delete it yourself |
+| This is not the car, or an unknown ROM | Stop. [Another car](another-car.md) |
 
-In the BM3 app, by PTF's instructions:
+## 3. Before you flash
 
-1. Log a calm drive on your present map. Download that map and *Stock Tune* to the phone, as a way back.
-2. **Charger that supplies 20 to 50 A** on the battery. Download and flash *S55 Road v2 quick start*.
+All of it, or do not flash:
+
+1. **A log of a calm drive on your present map, and it passes** [these points](log-review.md#what-a-calm-drive-must-show).
+   A car that does not pass has a fault to repair first. No map cures it.
+2. No warning light, no smell of fuel, no leak, no slipping clutch.
+3. In the app, *S55 Road v2 quick start* shows the version that the tool printed. It, your present map and
+   *Stock Tune* are downloaded to the phone. The last two are your way back.
+4. **A supply of 20 to 50 A** is on the battery, as
+   [PTF asks](https://bootmod3.atlassian.net/wiki/spaces/BCS/pages/572456961). Nothing else is plugged into the car's bus.
+
+Then flash in the BM3 app by PTF's instructions. If it stops or fails: disconnect nothing, leave the ignition on,
+and follow PTF's page above.
 
 ## 4. Drive
 
 1. Calmly first, half throttle at most, a few minutes in every map, with a log. Switch maps: hold RESUME for 3
    seconds, then up or down.
-2. Full throttle only when that log is clean, on a dyno or closed track, one pull at a time. [Reading a log](log-review.md).
+2. **That log must pass the same points.** A channel that is missing, a gap or a very short log is not a pass.
+3. Only then full throttle, on a dyno or closed track, one pull at a time, each log read before the next pull:
+   first to 5,000 rpm, then to 7,000. [What ends the pulls](log-review.md#what-ends-the-pulls).
 
-**Stop and flash your old map** for a warning light, misfire, rattle, smoke, smell of fuel or a slipping clutch.
+## If something is wrong
+
+- **Smoke, smell of fuel, or a leak: stop where it is safe, engine off, get out and away.** Call for help if it
+  burns. Do not start it and do not flash anything until the cause is found and repaired.
+- **Rattle, misfire, oil or temperature warning:** lift, stop where it is safe, engine off. Have it looked at. Another map
+  does not repair it, and it can hide it.
+- **The car runs well but feels wrong, or a log does not pass:** no more full throttle. Your old map is the way
+  back, flashed with the same care as in step 3.
 
 Tell us how it went: open an issue with the *Result on a car* form.

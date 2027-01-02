@@ -39,7 +39,8 @@ over only a plan the owner approved. No code here can check that.
 A config names each slot's role and, if wanted, a `torque` curve with each gear's share of
 it, and `reduction_pct` for BM3's own Torque By Gear. It also names its car. A profile in `cars/`
 says which stock map that car has and which table holds its gearbox's limit. BM3 must report the
-same engine, gearbox, chassis and ROM. `apply` refuses a `candidate`, a profile nobody has
+same engine, gearbox, chassis and ROM for the stock map, and for the copy the same car with the ROM name that the
+conversion gives. The opened tables must be of those ROMs, and their rpm limit the profile's. `apply` refuses a `candidate`, a profile nobody has
 confirmed, without `--unproven`. The planner
 
 1. accepts only a complete CustomROM copy of this car's map, with all 28 tables in every slot,
@@ -61,7 +62,8 @@ stock.
 
 It never moves an axis and never touches a map that is locked, export-blocked or tied to a
 tuner other than the owner's own profile, which BM3 stamps on every save. `plan` lists where a
-slot's own axes cannot hold the stock surface. The ID covers the car, map, revision and every
+slot's own axes cannot hold the stock surface, and stops at a table the profile does not name for that. It also
+shows the description it would replace. The ID covers the car, map, revision and every
 request. `apply` compares everything read back, with a checksum for the tables BM3 does not let
 anyone edit.
 

@@ -13,12 +13,14 @@ apply   make one approved plan's changes, then read everything back
 logout  end the session
 """
 import argparse
+import getpass
 import hashlib
 import json
 import os
 from pathlib import Path
 import re
 import sys
+import warnings
 from urllib.parse import quote
 
 import bm3_channels
@@ -90,11 +92,19 @@ def create(config, plan):
     added = [m for m in maps() if m["id"] not in plan["maps"]]
     if len(added) != 1 or added[0].get("vin") != plan["car"]:
         raise session.SessionError("The conversion did not produce one new map for this car. Look in the app.")
-    planner.check_own(added[0], own_profile())
+    made = added[0]["id"]
+    try:
+        planner.check_own(added[0], own_profile())
+        # A candidate's profile cannot know the converted ROM yet. The second plan needs it.
+        planner.check_copy(config["car"], added[0], converted=bool(config["car"]["converted_rom"]))
+    except planner.PlanError as error:
+        raise session.SessionError(f"{error} The new copy stays in the account without our name. DO NOT FLASH it. Delete it in the app.") from error
     path, data = plan["writes"][1]
-    write(path, {**data, "id": added[0]["id"]})
-    if planner.find_map(maps(), config["name"]) is None:
-        raise session.SessionError("The copy exists but was not renamed.")
+    write(path, {**data, "id": made})
+    after = planner.find_map(maps(), config["name"], own_profile())
+    if after is None or after["id"] != made or planner.note_differs(data, after):
+        raise session.SessionError("The copy exists, but its name, version or description did not read back. Look in the app.")
+    plan["made"] = made
     return []
 
 
@@ -103,6 +113,8 @@ def change(config, plan, now):
     # BM3 has no conditional save. This narrows the gap for an edit made elsewhere to a moment.
     if next((m for m in maps() if m["id"] == target["id"]), None) != target:
         raise session.SessionError("The map changed since the plan. Nothing was written. Plan again.")
+    if settings(target["id"]) != now["settings"]:  # Each settings save sends the whole set, so an old one would undo an edit.
+        raise session.SessionError("The map's settings changed since the plan. Nothing was written. Plan again.")
     try:
         for path, data in plan["writes"]:
             saved = write(path, data)
@@ -189,6 +201,18 @@ def logs(folder):
     return 1 if short else 0
 
 
+def read_link():
+    """The sign-in link, without showing it. Piped input stays possible."""
+    if not sys.stdin.isatty():
+        return sys.stdin.read()
+    with warnings.catch_warnings():
+        warnings.simplefilter("error", getpass.GetPassWarning)
+        try:
+            return getpass.getpass("Paste the sign-in link. It stays invisible. Then Enter: ")
+        except getpass.GetPassWarning as error:
+            raise session.SessionError("This terminal cannot hide the link. Use another one.") from error
+
+
 def outside(path):
     path = path.resolve()
     if path == ROOT or ROOT in path.parents:
@@ -198,7 +222,7 @@ def outside(path):
 
 def run(args):
     if args.command == "login":
-        session.start(sys.stdin.read())
+        session.start(read_link())
         print("Signed in. The session ends with logout, after 12 idle hours, or with the container.")
     elif args.command == "status":
         print(json.dumps(session.request({"op": "status"})["data"], indent=2))
@@ -227,7 +251,8 @@ def run(args):
         found = [m for m in maps() if m["name"] == args.map]
         if len(found) != 1:
             raise session.SessionError("Expected exactly one map with this name.")
-        data = {**tree(found[0]["id"]), "settings": settings(found[0]["id"]), "identity": planner.identity(found[0])}
+        data = {**tree(found[0]["id"]), "settings": settings(found[0]["id"]), "identity": planner.identity(found[0]),
+                "map": {k: found[0].get(k) for k in ("engineType", "transmission", "fullVehicleString", "romVersion", "desc", "version")}}
         with os.fdopen(os.open(path, os.O_WRONLY | os.O_CREAT | os.O_NOFOLLOW, 0o600), "w") as stream:
             os.fchmod(stream.fileno(), 0o600)  # The file may be an old one with wider permissions.
             stream.truncate()
@@ -237,21 +262,18 @@ def run(args):
         config = planner.load_config(args.config.read_text(encoding="utf-8"))
         if args.command == "plan" and args.copy:
             copy, stock = (json.loads(p.read_text()) for p in (args.copy, args.stock))
-            if "identity" in stock:
-                planner.check_car(config["car"], stock["identity"])
-            else:
-                print("An older pull does not say which car it is from. NOT CHECKED.")
+            if "identity" not in stock or "identity" not in copy:
+                raise session.SessionError("An older pull does not say which car it is from. Pull both maps again.")
+            planner.check_car(config["car"], stock["identity"])
+            planner.check_copy(config["car"], copy["identity"])
             now = {"tree": copy, "stock": stock, "settings": copy["settings"]}
-            plan = planner.plan_change(config, {"id": "offline", "vin": "offline", "name": config["name"]}, copy, stock, copy["settings"], note_for(config))
+            offline = {"id": "offline", "vin": "offline", "name": config["name"], **copy["map"]}
+            plan = planner.plan_change(config, offline, copy, stock, copy["settings"], note_for(config))
             print("Offline preview of the values. Its ID approves nothing. The live plan has its own.")
         else:
             plan, now = build(config)
         print(planner.report(plan, now, config.get("switched_off")))
         print(f"  Car: {config['car']['name'] or 'no name yet'}. Profile: {config['car']['status']}. {config['car']['evidence']}")
-        if now:
-            tables = {k: {**t, "rows": plan["tables"].get(k, t["rows"])} for k, t in now["tree"]["tables"].items()}
-            for text in planner.resampled(tables, now["stock"]):
-                print("  Not exactly stock between points: " + text)
         if args.command == "plan":
             return 0
         if config["status"] != "approved" or args.approve != plan["plan_id"]:

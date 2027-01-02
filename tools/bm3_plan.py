@@ -41,10 +41,15 @@ SWITCHES = {"catalyst monitor": "dpCelOff", "OPF monitor": "opfOff", "speed limi
 # BM3's Torque By Gear. The app has no slider above 6th, so a DCT's 7th only follows its curve.
 GEAR_KEYS = dict(enumerate(("1st", "2nd", "3rd", "4th", "5th", "6th"), 1))
 CARS = Path(__file__).resolve().parent.parent / "cars"
+# Gears and the table with the gearbox's limit, by what BM3 calls the gearbox. Only the manual was seen.
+GEARBOXES = {"Manual": (6, "KL_MDKMX_ATL_HS")}
+UNSEEN_GEARBOX = (7, "KL_MDKMX_ATL_DKG")  # For candidates: an S55 without a clutch pedal has the DCT.
+RPM_LIMIT = "KWBNMXALU"
+IDENTITY = ("engine_type", "transmission", "chassis")
 CAR_FIELDS = {"name": str, "status": str, "evidence": str, "engine_type": str, "transmission": str, "chassis": str,
-              "stock_rom": str, "gears": int, "engine_limit": str, "stock_nm": int, "red_line": int,
+              "stock_rom": str, "converted_rom": str, "gears": int, "engine_limit": str, "stock_nm": int, "red_line": int,
               "bmw_nm": int, "bmw_nm_rpm": list, "bmw_kw": int, "bmw_kw_rpm": list,
-              "conversion_axes": list, "conversion_missing": list}
+              "conversion_axes": list, "conversion_missing": list, "conversion_resampled": list}
 
 
 class PlanError(ValueError):
@@ -82,7 +87,11 @@ def load_car(name, folder=CARS):
          and (car["status"] == "candidate" or (300 <= car["bmw_nm"] <= 700 and 200 <= car["bmw_kw"] <= 400)),
          "bmw_nm and bmw_kw are BMW's published figures, each with the two engine speeds of its range.")
     need(car["gears"] in (6, 7) and 6000 <= car["red_line"] <= 8000, "A car has 6 or 7 gears and a red line of 6,000 to 8,000 rpm.")
-    need(re.fullmatch(r"KL_MDKMX_ATL_\w+", car["engine_limit"]), "engine_limit is a Maximum Torque Limit table.")
+    need(car["status"] == "candidate" or (car["converted_rom"] and car["transmission"] in GEARBOXES),
+         "A confirmed car needs converted_rom, and its gearbox in the list in tools/bm3_plan.py.")
+    gears, limit = GEARBOXES.get(car["transmission"], UNSEEN_GEARBOX)
+    need((car["gears"], car["engine_limit"]) == (gears, limit),
+         f"A car whose gearbox BM3 calls {car['transmission']} has {gears} gears and its limit in {limit}.")
     return car
 
 
@@ -94,9 +103,24 @@ def identity(stock):
 
 
 def check_car(car, found):
-    wrong = [f"{key} is {found.get(key) or 'unknown'}, not {car[key]}" for key in ("engine_type", "transmission", "chassis", "stock_rom")
-             if found.get(key) != car[key]]
+    wrong = [f"{key} is {found.get(key) or 'unknown'}, not {car[key]}" for key in (*IDENTITY, "stock_rom") if found.get(key) != car[key]]
     need(not wrong, f"This is not the car of the config, {car['name']}: " + "; ".join(wrong) + ". See docs/another-car.md.")
+
+
+def check_copy(car, copy, converted=True):
+    """The converted map must be of the same car. Its ROM has another name than the stock map's, and a known one."""
+    found = {key: copy.get(key) for key in IDENTITY} if "stock_rom" in copy else identity(copy)
+    rom = copy.get("stock_rom") or copy.get("romVersion")
+    wrong = [f"{key} is {found.get(key) or 'unknown'}, not {car[key]}" for key in IDENTITY if found.get(key) != car[key]]
+    if converted and (rom or "unknown") != (car["converted_rom"] or "not in the car's profile"):
+        wrong.append(f"its ROM is {rom or 'unknown'}, expected {car['converted_rom'] or 'none yet, converted_rom is empty'}")
+    need(not wrong, "The CustomROM copy does not belong to this car's profile: " + "; ".join(wrong) + ". See docs/another-car.md.")
+
+
+def check_roms(car, tree, stock):
+    """What was opened must be what the map list named."""
+    for what, side, rom in (("stock map", stock, car["stock_rom"]), ("copy", tree, car["converted_rom"])):
+        need(rom and side.get("romVersion") == rom, f"The {what}'s tables are of ROM {side.get('romVersion') or 'unknown'}, not {rom or 'in the profile'}.")
 
 
 def load_config(text, cars=CARS):
@@ -286,7 +310,11 @@ def rising(axis):
 
 def check_base(tree, stock, car):
     """Refuse a map that is not a complete conversion of stock with stock's shared tables."""
+    check_roms(car, tree, stock)
     tables, drift, edited = tree["tables"], [], (*EDITED, car["engine_limit"])
+    for side in (stock["tables"], tables):
+        limits = [x for row in find(side, RPM_LIMIT)["rows"] for x in row]
+        need(max(limits) == car["red_line"], f"The map's rpm limit is {max(limits):.0f}, not the {car['red_line']} of this car's profile.")
     limit = max(find(stock["tables"], car["engine_limit"])["rows"][0])
     need(abs(limit - car["stock_nm"]) <= 1, f"The stock map permits {limit:.0f} Nm, not the {car['stock_nm']} Nm of this car's profile.")
     missing = stock["tables"].keys() - tables.keys() - set(car["conversion_missing"])
@@ -324,8 +352,17 @@ def resampled(tables, stock):
         gap, x, y = max(((value_at(table, x, y) - value_at(base, x, y), x, y) for x in grids[0] for y in grids[1]),
                         key=lambda g: abs(g[0]))
         if abs(gap) > table["factor"] * 0.51 + 1e-9:
-            found.append(f"{name} ({table['name']}): {gap:+.3g} {table['units']} at {x:g} / {y:g}")
+            found.append((name, f"{name} ({table['name']}): {gap:+.3g} {table['units']} at {x:g} / {y:g}"))
     return found
+
+
+def check_resampled(config, tables, stock):
+    """The known differences as text. An unknown one stops the plan: it may concern ignition or protection."""
+    found = [(name, words) for name, words in resampled(tables, stock)
+             if not re.search(r"_MAP[234]$", name) or int(name[-1]) <= len(config["slot"])]
+    new = [words for name, words in found if re.sub(r"_MAP[234]$", "", name) not in config["car"]["conversion_resampled"]]
+    need(not new, "Slots cannot hold these stock values on their own axes, and the car's profile does not know it: " + "; ".join(new[:4]))
+    return [words for _, words in found]
 
 
 def target_tables(config, tree, stock):
@@ -440,7 +477,7 @@ def one_car(maps):
 def plan_create(config, maps, note):
     stock, car = find_stock(maps), one_car(maps)
     need(stock.get("vin") == car, "The stock map does not belong to the account's car.")
-    return with_id({"action": "create", "config": config["name"], "car": car, "map": stock["id"],
+    return with_id({"action": "create", "config": config["name"], "car": car, "map": stock["id"], "identity": identity(stock),
                     "revision": stock.get("saveId"), "maps": sorted(m["id"] for m in maps), "writes": [
                         ["/map/crom", {"id": stock["id"]}],
                         ["/map/rename", {"id": None, "name": config["name"], "desc": note["desc"],
@@ -476,13 +513,18 @@ def note_differs(note, target):
 def plan_change(config, target, tree, stock, settings, note):
     tables, changes = tree["tables"], {}
     need(target.get("vin"), "BM3 does not say which car this map is for.")
+    check_copy(config["car"], target)
+    need(target.get("romVersion") == tree.get("romVersion"), "The map list and the opened map name different ROMs.")
     for name, rows in sorted(target_tables(config, tree, stock).items()):
         if not same(tables[name], rows, tables[name]["rows"]):
             changes[name] = rows
+    deviations = check_resampled(config, {k: {**t, "rows": changes.get(k, t["rows"])} for k, t in tables.items()}, stock)
     described = note if changes or note_differs(note, target) else None
     changed = target_settings(config, settings)
     # The ID covers the car, this very map and revision, all content before, and each request.
     return with_id({"action": "change", "config": config["name"], "car": target["vin"], "map": target["id"],
+                    "identity": identity(target), "deviations": deviations,
+                    "replaces": {k: target.get(k) for k in ("desc", "version")} if described and note_differs(note, target) else None,
                     "revision": tree["saveId"], "rom": tree["romVersion"], "tables": changes, "settings": changed,
                     "start": digest([tables, tree.get("related"), settings]), "note": described,
                     "writes": change_writes(target, tables, changes, settings, changed, described)})
@@ -566,28 +608,32 @@ def verify_settings(before, after, plan):
 
 def draft_car(found, stock, copy=None):
     """A profile to start from, out of a pulled stock map and its conversion. Names only, no table values."""
-    limits = {"Manual": "KL_MDKMX_ATL_HS"}
     tables = stock["tables"]
-    engine = limits.get(found["transmission"], "KL_MDKMX_ATL_DKG")
+    count, engine = GEARBOXES.get(found["transmission"], UNSEEN_GEARBOX)
     gears = max(find(tables, GEAR_LIMITS[0])["v"])
     top = max(find(tables, engine)["rows"][0])
-    axes = missing = ()
+    axes = missing = moved = ()
     if copy:
+        filled = {**copy["tables"], **{k: {**copy["tables"][k], "rows": rows} for slot in (2, 3, 4)
+                                       for k, rows in slot_copy({**copy["tables"], **tables}, slot).items()}}
+        moved = sorted({re.sub(r"_MAP[234]$", "", name) for name, _ in resampled(filled, stock)})
         missing = sorted(tables.keys() - copy["tables"].keys())
         axes = sorted(n for n in tables.keys() & copy["tables"].keys()
                       if [tables[n][k] for k in "hv"] != [copy["tables"][n][k] for k in "hv"])
-    fields = {"name": "", "status": "candidate", "evidence": "", **found, "gears": 6 if found["transmission"] == "Manual" else 7,
-              "engine_limit": engine, "stock_nm": round(top), "bmw_nm": 0, "bmw_nm_rpm": [0, 0], "bmw_kw": 0, "bmw_kw_rpm": [0, 0], "red_line": round(max(map(max, find(tables, "KWBNMXALU")["rows"]))),
-              "conversion_axes": list(axes), "conversion_missing": list(missing)}
+    fields = {"name": "", "status": "candidate", "evidence": "", **found, "converted_rom": copy["romVersion"] if copy else "", "gears": count,
+              "engine_limit": engine, "stock_nm": round(top), "bmw_nm": 0, "bmw_nm_rpm": [0, 0], "bmw_kw": 0, "bmw_kw_rpm": [0, 0], "red_line": round(max(map(max, find(tables, RPM_LIMIT)["rows"]))),
+              "conversion_axes": list(axes), "conversion_missing": list(missing), "conversion_resampled": list(moved)}
     notes = [f"The gear tables have rows up to {gears:g}.",
              "Maximum torque limits in this map: " + ", ".join(sorted(n for n in tables if n.startswith("KL_MDKMX_ATL_")))]
     if copy:
         changed = sorted(n for n in tables.keys() & copy["tables"].keys() if not same(tables[n], tables[n]["rows"], copy["tables"][n]["rows"]))
         slots = sorted(f"{n}_MAP{s}" for n in SWITCHABLE for s in (2, 3, 4) if f"{n}_MAP{s}" not in copy["tables"])
+        if moved:
+            notes += ["Slots 2 to 4 would miss stock between points:", *("  " + words for _, words in resampled(filled, stock))]
         notes += ["Values that the conversion changed: " + (", ".join(changed) or "none"),
                   "Slot tables that the tools expect and the conversion lacks: " + (", ".join(slots) or "none")]
     else:
-        notes.append("Without the converted copy the two conversion lines are not filled in.")
+        notes.append("Without the converted copy the lines about the conversion are not filled in.")
     return fields, notes
 
 
@@ -630,10 +676,18 @@ def report(plan, now=None, asked=None):
                      f"{low:+.4g} to {high:+.4g} {table['units']}".rstrip(" -"))
     for index, changed in plan["settings"].items():
         lines.append(f"  slot {index} settings: " + ", ".join(f"{k}={v}" for k, v in changed.items()))
-    after = {**slot_settings(now["settings"], 1), **plan["settings"].get("1", {})}
-    if off := [name for name, key in SWITCHES.items() if plain(after.get(key)) == "true"]:
-        lines.append("  Switched off after this: " + ", ".join(
-            name + ("" if name in (asked or ()) else " (NOT asked for by the config, set in BM3)") for name in off))
+    for index in range(1, 2 + len(now["settings"].get("multiMapConfigs") or [])):
+        after = {**slot_settings(now["settings"], index), **plan["settings"].get(str(index), {})}
+        if off := [name for name, key in SWITCHES.items() if plain(after.get(key)) == "true"]:
+            where = "Switched off after this" if index == 1 else f"Slot {index}'s own settings also switch off"
+            lines.append(f"  {where}: " + ", ".join(
+                name + ("" if name in (asked or ()) else " (NOT asked for by the config, set in BM3)") for name in off))
+            if index > 1:
+                lines.append("    We do not know whether BM3 follows that switch in a slot other than 1.")
+    lines += ["  Not exactly stock between points: " + words for words in plan["deviations"]]
+    if plan["replaces"]:
+        old = " ".join((plan["replaces"]["desc"] or "no description").split())
+        lines.append(f"  REPLACES in BM3: version {plan['replaces']['version']}, \"{old[:160]}\"")
     if plan["note"]:
         lines.append(f"  Map version {plan['note']['version']} and this description:")
         lines += ["    | " + line for line in plan["note"]["desc"].splitlines()]

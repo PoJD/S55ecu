@@ -51,9 +51,15 @@ Share of that torque in the lower gears:
 - **AntiLag** is off. BM3's conversion would turn it on.
 - **On the project's own car only:** catalyst and OPF monitors and the speed limiter are off.
 
-**The same as stock in all four maps:** ignition, lambda and fuel, boost control, knock control,
-temperature and component protection, torque monitoring, rev limit and burbles. Peak torque stays at
-BMW's 550 Nm.
+- **BM3's own *Torque By Gear*** is set to no reduction. The gears are in the curves instead.
+- **Cold start noise** is off after BM3's conversion, at least on our car.
+- **Maps 2 to 4 miss stock a little in three tables**, because BM3 gives those other axes: the compressor map
+  above 1,594 kg/h, burble ignition timing by up to 1.4 degrees, and burble duration by up to 0.1 s. Map 1
+  does not. Details in the [design](design.md#road-v2). Every plan lists them. Anything beyond these three stops the plan.
+
+**Map 1 holds stock values for the rest:** ignition, lambda and fuel, boost control, knock control, temperature and
+component protection, torque monitoring, rev limit and burbles. **Maps 2 to 4 hold the same values** except for the three
+tables above. Peak torque stays at BMW's 550 Nm. This was compared table by table on one car's stock map.
 
 ## How to read the pictures
 
