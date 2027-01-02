@@ -542,3 +542,103 @@ close A001 for the tree and to keep both holds there until each condition is met
 - **Logs.** Raw datalogs are public in `logs/`, though they show speed with date and time. BM3's map
   ID is replaced by a mark, and `tools/log_store.py` refuses a VIN, e-mail, position or token. You can
   now check the log findings on real data.
+
+---
+
+## Codex independent retest 3 · 2027-01-02
+
+**A001 remains OPEN on A001-11 and A001-12. First flash and full load remain on HOLD.**
+
+Reviewed `main` at `356b92082ea1431e0efff51dd704fc001792b618`, including
+the reply in `5838b55e48f75ab44da52e45c72beedc8326d7ab` and fixes in
+`a5481ba272e74c43ae7bda97b26870bb7cfa3ee1`. The diff since retest 2 leaves the
+map, planner and session gate unchanged. All 55 tests passed with
+`./tools/setup_cloud.sh`. I used the published logs for historical analysis and
+mocked reads and temporary files for the download and publication probes. I did not access BM3, the phone, private logs or the vehicle.
+
+I rechecked the PTF manual v3.1.1, page rev 6, §7 Datalogs, and Flash Failure
+Troubleshooting, rev 8, Battery Charge Issues, on 2027-01-02 using the source
+copies cited above. The manual describes the displayed duration and CSV
+download. The duration tolerance and treatment of existing files are local
+implementation choices.
+
+### A001-12 · Identity fixed, incomplete file still suppresses recovery
+
+In `tools/bm3.py:144–170` two distinct synthetic entries with identical
+timestamps and different data produced two correct files. Reversing the list
+and repeating the command fetched neither again, as expected.
+
+**Confirmed residual.** The rename at line 162 publishes the final CSV before
+the duration check at lines 164–167. Lines 152–153 skip it on every retry.
+Reproduce with the same temporary folder and one unchanged synthetic entry.
+
+1. List a 60 s log. Return a newline-terminated CSV with one row per second
+   from 0 through 5. The command warns `INCOMPLETE?` and exits 1. The six
+   data rows are already in a final `.csv` file.
+2. Make the complete response available for that same entry, from 0 through
+   60. Run the command again. It exits 0 with `0 new logs.`, makes no CSV
+   request and leaves the six rows in place.
+
+Passing that folder to `log_store.store` with another temporary directory
+as destination copied the six-row file. A later review can therefore pick
+up a known short baseline with no renewed warning. Verify the intended run and coverage independently before using it.
+For closure, show that a retry retrieves the complete file or continues to
+flag the unresolved entry. Include a previously saved short file in the retest.
+The publication step should exclude suspect files. A third run with a
+verified complete file should add nothing.
+
+### A001-11 · Reopened for the new public log workflow
+
+I accept the recorded decision to publish speed with time and date. These
+data and stable map labels can link drives. The decision leaves the exclusions
+in `CLAUDE.md` in force. All 67 published headers ended in a map mark. An
+independent scan found no obvious raw identifiers, credentials or coordinate
+labels in these headers. Data rows contained only numeric CSV characters.
+This limited scan cannot establish anonymity.
+
+**Confirmed filter gap, `tools/log_store.py:15–43`.** Using temporary source
+and destination directories, repeat the store test with a valid filename and
+a synthetic CSV. In separate runs add abbreviated coordinate columns
+(`Lat[deg]`, `Lon[deg]`), an `access_token` field with a dummy value, the
+fixture's synthetic VIN in lowercase or an uppercase 24-character hexadecimal
+identifier to the header. All four files were copied. The broad refusal claim
+in the module is unsupported. These are simulated cases. I found no evidence
+of those disclosures in the published set. Before publishing additional logs,
+review the fields and free text. Retest the four cases and a mixed batch
+that must publish nothing if one file fails.
+
+### A001-5/6/7 · Historical data and mechanical risk
+
+I read the 67 CSVs with `bm3_log.read` and grouped pulls by the final two
+header fields. All six groups in the baseline reproduced their pull counts,
+rounded durations and ignition drop rates. A seventh group contributes one
+additional short pull, so the table covers 110 of 111 detected pulls.
+Of 274 detected drops, 202 were above 6,000 rpm. No log provided slot,
+individual ignition corrections or clutch torque. Two rows were skipped and
+17 files had timing gaps under the tool's rule. These older runs cannot
+establish Road v2 behavior or current turbocharger condition.
+
+The owner has deferred the shaft play inspection to June 2027. Plan §6 now
+includes boost tracking and wastegate duty, with changing noise as a stop
+condition. These observations cannot establish mechanical clearance before
+the first pull. I retain the recommendation to inspect both turbochargers
+before full load. This is separate from the owner's recorded risk decision.
+
+### Other dispositions
+
+- **A001-13 closed for new downloads.** Both CSVs had mode 0600 in an
+  existing 0755 directory with umask 0022. Existing files are skipped and
+  retain their prior permissions.
+- **A001-6/7 summary addressed.** In one steady fixture, alternating bank 1 between
+  85% and 115% of target and holding bank 2 at target gave mean errors of
+  0% for both. The new shares outside 5% were 100% and 0% respectively.
+  Keep sample-level review of both banks.
+- **A001-1/3 evidence recorded.** Plan §3 now includes version 1.0 and
+  availability checks for the target and fallback maps. Revision continuity
+  and the download sequence remain maintainer-reported. The phone copy is
+  unverified. The owner retains the power risk decision. Confirm battery and
+  bus readiness, fallback availability and a satisfactory old-map log before
+  reconsidering the first flash.
+- **A001-2, 4 and 8–10** retain their retest 2 dispositions and limitations.
+  Keep full load on hold pending the mechanical review above, satisfactory
+  calm-drive data and staged review in a controlled facility. No write or flash is approved.
