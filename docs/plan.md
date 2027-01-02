@@ -30,7 +30,8 @@ What the map does is in the [design](design.md). How changes reach BM3 is in the
 
 ## 3. Flash
 
-1. Before the drive, with internet: download S55 Road v2, Stock Tune and the current map to the phone.
+1. Before the drive: S55 Road v2 shows **version 1.0** and a green cloud. Stock Tune and
+   the current map show the cloud.
 2. Lock the AK Motion display.
 3. Right after the drive, connect the CTEK. Ignition on, engine off, three minutes.
 4. The car warns of the battery, switches itself off or shows under 12.4 V: stop.
@@ -105,7 +106,8 @@ hours. If it is flat again after a few days, test the battery, its warranty may 
 
 The display blocks the CAN bus, by the owner's experience. Charger, lights, belt and doors
 are BM3's own instructions. The manual (9) wants the stock tune and the new map downloaded
-first, and *Reset All* (13) after a new tune. Plain FLASH is the standard process (11.5). The
+first, and *Reset All* (13) after a new tune. The app downloads maps by itself when opened.
+Version 1.0 was set after the last change of values, so it proves the phone has the final map. Plain FLASH is the standard process (11.5). The
 current map has the same software version as Road v2, so a full write should not be needed.
 
 ## 4. Advanced channels
