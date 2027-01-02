@@ -234,6 +234,29 @@ class EndToEndTest(unittest.TestCase):
         self.assertEqual(self.run_cli("logs", "--out", ROOT / "logs")[0], 2)
         self.assertEqual(self.writes(), [])
 
+    def test_what_counts_as_a_whole_log(self):
+        def whole(last, listed, step=1, end="\n"):
+            return bm3.covers("Time,Gear[]\n" + "\n".join(f"{i},3" for i in range(0, last + 1, step)) + end, listed)[2]
+        for last, listed in ((10, 10), (9, 10), (14, 14), (55, 60), (780, 804), (197, 180)):
+            self.assertTrue(whole(last, listed), (last, listed))
+        for last, listed in ((0, 10), (3, 10), (0, 1), (5, 60), (700, 804), (10, 0)):
+            self.assertFalse(whole(last, listed), (last, listed))
+        self.assertFalse(whole(10, 10, end=""))
+
+    def test_a_short_listing_recovers_from_one_row(self):
+        out = self.folder / "logs"
+        self.bm3.duration, whole = "10", "Time,Gear[]\n" + "".join(f"{i},3\n" for i in range(11))
+        self.bm3.csv = "Time,Gear[]\n0,3\n"
+        self.assertEqual(self.run_cli("logs", "--out", out)[0], 1)
+        self.assertEqual(list(out.glob("*.csv")), [])
+        next(out.glob("*.short")).rename(next(out.glob("*.short")).with_suffix(".csv"))  # As saved by the old rule.
+        self.assertEqual(self.run_cli("logs", "--out", out)[0], 1)
+        self.assertEqual(list(out.glob("*.csv")), [])
+        self.bm3.csv = whole
+        self.assertEqual(self.run_cli("logs", "--out", out)[0], 0)
+        self.assertEqual([f.read_text() for f in out.iterdir()], [whole] * 2)
+        self.assertEqual(self.run_cli("logs", "--out", out), (0, "0 new logs.\n"))
+
     def test_log_channels(self):
         wishes = self.folder / "log.toml"
         wishes.write_text('standard = ["IAT[C]", "Nothing"]\nram = ["Map Slot"]')

@@ -142,10 +142,14 @@ def channels(args):
 
 
 def covers(text, listed):
-    """Rows, seconds, and whether a datalog is as long as BM3 lists it, give or take 20 % or 15 s."""
+    """Rows, seconds, and whether a datalog is as long as BM3 lists it, short of 10 % or 2 s at most.
+
+    The 67 logs up to 2027 are at most 8 % short. A log without a listed length is never whole.
+    """
     times = [line.split(",")[0] for line in text.splitlines()[1:]]
     seconds = float(times[-1]) - float(times[0]) if times else 0
-    return len(times), seconds, bool(times) and text.endswith("\n") and listed - seconds <= max(15, listed * 0.2)
+    return len(times), seconds, len(times) > 1 and seconds > 0 and listed > 0 and text.endswith("\n") \
+        and listed - seconds <= max(2, listed * 0.1)
 
 
 def logs(folder):

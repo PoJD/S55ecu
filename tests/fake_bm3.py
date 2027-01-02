@@ -69,6 +69,7 @@ class FakeBM3:
         self.maps = [{"id": "m0", "name": "Stock", "stock": True, "saveId": "s1", "vin": VIN},
                      {"id": "m9", "name": "Tuner map", "customRom": True, "exportBlocked": True}]
         self.csv = "Time,Gear[]\n0,1\n1,1\n"
+        self.duration = "1"
         self.odd = {}  # What a conversion may return unexpectedly.
         self.trees, self.settings = {"m0": stock_tree()}, {}
         self.channels = [{"pid": "1", "name": "Engine speed", "bytes": 2, "def": True, "required": True, "selected": True},
@@ -99,7 +100,7 @@ class FakeBM3:
         if path == self.fail:
             return 500, {}
         if path == "/getlogs":
-            return 200, [{"id": name, "createdDate": "2027-01-02 10:15:00+0000", "duration": "1"} for name in ("L1", "L2")]
+            return 200, [{"id": name, "createdDate": "2027-01-02 10:15:00+0000", "duration": self.duration} for name in ("L1", "L2")]
         if path == "/dlog":
             return 200, self.csv
         if path == "/map/v2/tabletree":
