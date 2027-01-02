@@ -51,9 +51,14 @@ state before the save.
 ## Record a drive
 
 The channel choice is stored in the account. `tools/bm3.py channels logging/road.toml` shows
-what would be selected, and saves it with `--approve PLAN_ID` after the owner's yes. Whether the
-phone app takes it over at once is untested. Its *Export* and *Import Channels* are the other way.
-The RAM channels matter most, and no log so far has them:
+what would be selected, and saves it with `--approve PLAN_ID` after the owner's yes.
+
+On 2027-01-02 BM3 accepted both approved saves, but only the standard channels changed. The
+RAM channels stayed as they were, sent in parts or as one list. The cause is unknown. So the
+owner switches RAM channels in the app: *Datalog Settings*, *Configure Channels* (BM3 manual,
+5.4 and 5.5). Whether the phone takes over the saved standard channels is untested.
+
+The account already had these RAM channels on, but no log so far has them:
 
 - bootmod3 Map Slot, Torque at Clutch (Actual) and (Target), Torque Limit Active (Flag)
 - Ignition Timing Corr. Cyl. 1 to 6, next to the usual six ignition angles

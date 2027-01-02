@@ -61,7 +61,7 @@ def plan_channels(wishes, channels, listed=()):
 def payload(channels, listed, chosen):
     """The account's whole list in one save, as the web app sends it when its page closes.
 
-    Separate saves for default, RAM and other channels lost the RAM part on 2027-01-02.
+    BM3 accepted RAM channels on 2027-01-02 but did not store them, either way of sending.
     The owner's dashboard stays as it is, except for channels that go off.
     """
     return {"channels": [
