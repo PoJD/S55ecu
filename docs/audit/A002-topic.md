@@ -280,3 +280,95 @@ saved map needs no change, and a profile drafted from them equals ours except fo
 | 8 | The link is read without echo, in Quick Start and in `login`, and a terminal that cannot hide it is refused. A test runs this in a real pseudo-terminal. The public guides keep the link out of chats, issues and screenshots. | Fixed, retest |
 
 The sharing hold in [the plan](../plan.md) stays, and now also waits for this audit.
+
+---
+
+## Codex independent retest 1 · 2027-01-02
+
+**A002 remains OPEN on A002-1 and A002-2. Keep the public rollout on hold.**
+The tested change plans now reject the original conflicting identity and
+red-line cases. Two narrower issues remain in creation and candidate selection.
+
+Reviewed `main` through `02f39d5e5e3e0c6de58660b6fa62210158cff846`
+including `10f836463311b7ea225d2ca35459b9a1b54e4be0`. All 79 tests passed
+via `./tools/setup_cloud.sh`. I also used the Road fixture from this audit,
+mocked CLI calls and three additional Chromium runs against FakeBM3 only.
+I did not access BM3, a vehicle or private calibration data. The maintainer's
+comparison of the private files remains separately reported evidence.
+
+I rechecked the source copies cited above on 2027-01-02, particularly BMW
+09/2018 pp. 1–2, PTF manual v3.1.1 rev 6 §§12.5–6 and 14.1, CustomROM
+rev 23 Map Switching and Flash Failure Troubleshooting rev 8 Battery Charge
+Issues. BMW distinguishes the six-speed manual and seven-speed DCT. The
+specifications do not define how to interpret an unknown BM3 gearbox label.
+
+### A002-1 · Partial · ROM evidence arrives after the rename
+
+`tools/bm3.py:75–108`, `tools/bm3_plan.py:110–124,311–320,513–518`.
+
+- With a matching description on an existing copy, isolated engine, chassis,
+  transmission, record ROM and either tree ROM conflicts stopped Quick Start
+  before any write. A conflicting new **record** allowed only the approved
+  conversion and stopped before rename. Both offline identities are required.
+- **Residual reproduced in Chromium.** Use the Quick Start helper in
+  `tests/test_session.py` with a fresh fake, acceptance and only the first
+  plan ID. Keep both records correct. In one run change only the stock tree's
+  ROM before planning. In another, change only the new tree's ROM immediately
+  after the fake conversion. Both runs converted and renamed, then exited 2
+  with a do-not-flash warning. Neither wrote tables or settings.
+- The no-target path returns a creation plan without opening the stock tree.
+  Creation checks the new record before rename but opens the new tree only
+  in the following change plan. This limits the consequence to an incomplete
+  account copy in these tests. The first plan was explicitly approved.
+
+**Retest needed.** With a known profile, refuse the stock conflict before
+conversion and the new tree conflict before rename. Confirm the valid pair
+of distinct stock and converted ROMs still proceeds. Document separately
+what can be checked for a candidate whose conversion is not yet known.
+
+### A002-2 · Partial · Unknown transmission defaults to DCT for writes
+
+`tools/bm3_plan.py:44–48,87–95,609–623`, `tools/bm3.py:279–285`,
+`docs/another-car.md:16–18,39–47`.
+
+The 7,600 rpm fixture with the 7,450 profile now fails with zero writes.
+Inconsistent confirmed gear counts and limit tables are rejected. The
+unrecognized gearbox fallback still selects seven gears and the DCT limit
+for every nonempty label other than the exact string `Manual` on a candidate.
+
+**Reproduction.** Use `tests/test_cars.py:dct_stock`, which includes both
+limit tables. Set the stock identity and both fake records to the same
+synthetic transmission label. Draft a candidate from stock and conversion.
+Use the approved test config with an explicit version and description and
+a compatible named copy. Change only the label between runs.
+
+| Label | Without the candidate flag | With the candidate flag and matching plan ID |
+|---|---|---|
+| `DCT` | Refused | Selected the seven-speed DCT table |
+| `Unknown` | Refused | Selected the same DCT table and completed two mock writes |
+| `manual` | Refused | Selected the same DCT table and completed two mock writes |
+
+Quick Start refused candidates. The ordinary CLI required `--unproven` as
+documented. The issue is the inference of a specific gearbox from missing
+positive evidence. I have no evidence that BM3 actually returns these last
+two spellings. Acknowledging an experimental profile cannot identify which
+table the gearbox uses.
+
+**Retest needed.** Retain offline exploration. For writing, require an
+explicitly established mapping and refuse ambiguous labels even with
+`--unproven`. Test both recognized profiles and unrecognized labels where
+both limit tables and a seventh row exist.
+
+### Remaining dispositions
+
+| ID | Independent disposition |
+|---|---|
+| A002-3 | Addressed for the tested cases. Changing stock transmission during confirmation caused zero writes. Isolated changes to settings or tree revision required another ID. Declining it wrote nothing further. Chromium also reproduced refusal of the stale revision. A race after the last read remains possible. |
+| A002-4 | Addressed. A draft stopped before the first prompt. The supported identity and candidate checks remain separate from consent. |
+| A002-5 | Addressed for the reported collision and replacement cases. A different description blocked the same-name fixture. The suite checks replacement and resume. Matching version and description remain a heuristic for earlier runs. |
+| A002-6 | Addressed. The isolated slot 2 switch appeared in the report. The synthetic ignition deviation stopped the plan. Known differences are displayed. Listing a table name does not bound the magnitude of future deviations. |
+| A002-7 | Addressed in the guides. They now distinguish incomplete copies, recovery and hazards, require usable baseline and calm-drive evidence and qualify DCT conclusions. Operational and sharing holds remain separate. |
+| A002-8 | Addressed for interactive input. The pseudo-terminal test passed. Both commands use hidden input and the public instructions keep links local. Private handling of piped input remains the caller's responsibility. |
+
+A001 remains closed for its reviewed revision. No account change or flash
+is approved. Recheck the two residuals against the next response on `main`.
