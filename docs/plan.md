@@ -30,7 +30,7 @@ its own limits and its own evidence. Nothing in Road prepares for it.
 
 [`maps/road-v2.toml`](../maps/road-v2.toml), values **approved by the
 owner on 2027-01-02**. Written to BM3 the same
-day. All 95 target tables read back right and the other 780 are unchanged. Not flashed. Base is the car's stock map. Third
+day. All its target tables read back right and all others are unchanged. Not flashed. Base is the car's stock map. Third
 gear, permitted Nm at the clutch:
 
 | Slot | 2,500 | 3,000 | 4,000 | 5,000 | 6,000 | 7,000 rpm | Top | 1st / 2nd / 3rd gear |
