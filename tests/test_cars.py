@@ -63,12 +63,18 @@ class CarTest(unittest.TestCase):
         dct = OURS.replace('"Manual"', '"DCT"')
         whole = dct.replace("gears = 6", "gears = 7").replace("KL_MDKMX_ATL_HS", "KL_MDKMX_ATL_DKG")
         for text in (dct, OURS.replace("gears = 6", "gears = 7"), OURS.replace("KL_MDKMX_ATL_HS", "KL_MDKMX_ATL_DKG"),
-                     whole, OURS.replace('converted_rom = "020001"', 'converted_rom = ""')):  # Confirmed, but the gearbox is not known.
+                     whole.replace('"DCT"', '"Automatic"'),  # Confirmed, but nobody knows this word.
+                     OURS.replace('converted_rom = "020001"', 'converted_rom = ""')):
             self.save("other.toml", text)
             with self.assertRaises(p.PlanError):
                 p.load_car("other", self.folder)
-        self.save("other.toml", whole.replace('"readback"', '"candidate"'))
-        self.assertEqual(p.load_car("other", self.folder)["gears"], 7)
+        for word, known in (("DCT", True), ("Unknown", False), ("manual", False), ("dct", False), ("Automatic", False)):
+            self.save("other.toml", whole.replace('"readback"', '"candidate"').replace('"DCT"', f'"{word}"'))
+            car = p.load_car("other", self.folder)  # Offline all of them may be looked at.
+            with self.subTest(word), contextlib.nullcontext() if known else self.assertRaisesRegex(p.PlanError, "Nothing can be written"):
+                p.check_gearbox(car)
+            code, text = self.run_cli("car", self.save("stock.json", {**dct_stock(), "identity": {**dct_stock()["identity"], "transmission": word}}))
+            self.assertEqual((code, "NOT KNOWN which gearbox" in text), (0, not known), text)
 
     def test_another_car_is_refused(self):
         car = p.load_car("f87-m2c-6mt")

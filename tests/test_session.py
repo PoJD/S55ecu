@@ -327,6 +327,15 @@ class EndToEndTest(unittest.TestCase):
             self.assertEqual((code, self.writes()), (2, []), text)
             self.assertIn("--unproven", text)
             self.assertEqual(self.run_cli("apply", self.config, "--approve", create, "--unproven")[0], 0)
+        done = len(self.writes())
+        for word in ("Unknown", "manual"):  # Audit A002-2. Everything agrees, but nobody knows the word.
+            for kept in self.bm3.maps:
+                kept["transmission"] = word
+            odd = {**car, "transmission": word, "gears": 7, "engine_limit": "KL_MDKMX_ATL_DKG"}
+            with mock.patch.object(planner, "load_car", lambda *_: odd):
+                code, text = self.run_cli("apply", self.config, "--approve", create, "--unproven")
+            self.assertEqual((code, len(self.writes())), (2, done), text)
+            self.assertIn("Nothing can be written", text)
         self.bm3.maps[0]["transmission"] = "DCT"
         code, text = self.run_cli("plan", self.config)
         self.assertEqual(code, 2)
@@ -388,7 +397,21 @@ class EndToEndTest(unittest.TestCase):
             self.assertEqual((code, self.writes()[-1]), (2, "/map/crom"), text)
             self.assertIn("without our name. DO NOT FLASH", text)
             self.bm3.maps.pop()
-        self.bm3.odd, before = {}, len(self.writes())
+        self.bm3.odd = {}
+        for change, words in (({"romVersion": "030000"}, "copy's tables are of ROM 030000"), ({"romVersion": None}, "ROM unknown"),
+                              ({"locked": True}, "does not open")):
+            self.bm3.odd_tree = change
+            code, text = self.quickstart("I ACCEPT", "ID")
+            self.assertEqual((code, self.writes()[-1]), (2, "/map/crom"), text)
+            self.assertIn(words, text)
+            self.assertIn("without our name. DO NOT FLASH", text)
+            self.bm3.maps.pop()
+        self.bm3.odd_tree, before = {}, len(self.writes())
+        for key, value in (("romVersion", "030000"), ("romVersion", None)):
+            with mock.patch.dict(self.bm3.trees["m0"], {key: value}):
+                code, text = self.quickstart("I ACCEPT")
+            self.assertEqual((code, len(self.writes())), (2, before), text)
+            self.assertIn("stock map's tables are of ROM", text)
         self.bm3.maps.append({"id": "m5", "name": quickstart.NAME, "customRom": True, "vin": fake.VIN, "desc": "Mine.", **fake.COPY})
         code, text = self.quickstart("I ACCEPT")
         self.assertEqual((code, len(self.writes())), (2, before), text)

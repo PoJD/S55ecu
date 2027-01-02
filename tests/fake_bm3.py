@@ -72,7 +72,7 @@ class FakeBM3:
                      {"id": "m9", "name": "Tuner map", "customRom": True, "exportBlocked": True}]
         self.csv = "Time,Gear[]\n0,1\n1,1\n"
         self.duration = "1"
-        self.odd = {}  # What a conversion may return unexpectedly.
+        self.odd, self.odd_tree = {}, {}  # What a conversion may return unexpectedly, in the list and when opened.
         self.trees, self.settings = {"m0": stock_tree()}, {}
         self.channels = [{"pid": "1", "name": "Engine speed", "bytes": 2, "def": True, "required": True, "selected": True},
                          {"pid": "2", "name": "IAT[C]", "bytes": 1, "def": True, "selected": False},
@@ -112,6 +112,7 @@ class FakeBM3:
         if path == "/map/crom":
             self.maps.append({"id": "m1", "name": "Stock CustomROM", "customRom": True, "vin": VIN, **COPY, **self.odd})
             self.trees["m1"], self.settings["m1"] = converted(self.trees[q["id"]]), settings()
+            self.trees["m1"].update(self.odd_tree)
         elif path == "/map/rename":
             next(m for m in self.maps if m["id"] == q["id"]).update(
                 name=q["name"], desc=q["desc"], version=q["version"])
@@ -147,6 +148,8 @@ class FakeBM3:
     @staticmethod
     def raw(tree):
         """Back to the web app's shape, including a table that is not editable."""
+        if tree.get("locked"):
+            return {"locked": True}
         data = {"x": {"def": {"core": False, "id": "HIDDEN"}}}
         for name, t in tree["tables"].items():
             data[t["ext"]] = {"def": {"core": True, "id": name, "extId": t["ext"], "name": t["name"],

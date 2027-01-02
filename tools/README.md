@@ -40,7 +40,8 @@ A config names each slot's role and, if wanted, a `torque` curve with each gear'
 it, and `reduction_pct` for BM3's own Torque By Gear. It also names its car. A profile in `cars/`
 says which stock map that car has and which table holds its gearbox's limit. BM3 must report the
 same engine, gearbox, chassis and ROM for the stock map, and for the copy the same car with the ROM name that the
-conversion gives. The opened tables must be of those ROMs, and their rpm limit the profile's. `apply` refuses a `candidate`, a profile nobody has
+conversion gives. The opened tables must be of those ROMs, and their rpm limit the profile's. The stock map is opened and checked before
+the conversion, and the copy before it gets its name. A gearbox name outside the list in `bm3_plan.py` stops every live plan. `apply` refuses a `candidate`, a profile nobody has
 confirmed, without `--unproven`. The planner
 
 1. accepts only a complete CustomROM copy of this car's map, with all 28 tables in every slot,

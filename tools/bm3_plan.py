@@ -41,9 +41,10 @@ SWITCHES = {"catalyst monitor": "dpCelOff", "OPF monitor": "opfOff", "speed limi
 # BM3's Torque By Gear. The app has no slider above 6th, so a DCT's 7th only follows its curve.
 GEAR_KEYS = dict(enumerate(("1st", "2nd", "3rd", "4th", "5th", "6th"), 1))
 CARS = Path(__file__).resolve().parent.parent / "cars"
-# Gears and the table with the gearbox's limit, by what BM3 calls the gearbox. Only the manual was seen.
-GEARBOXES = {"Manual": (6, "KL_MDKMX_ATL_HS")}
-UNSEEN_GEARBOX = (7, "KL_MDKMX_ATL_DKG")  # For candidates: an S55 without a clutch pedal has the DCT.
+# Gears and the table with the gearbox's limit, by what BM3 calls the gearbox, letter for letter. Only "Manual" was
+# seen in an account. "DCT" leaves no doubt if BM3 says it. Any other word is added here on evidence, never guessed.
+GEARBOXES = {"Manual": (6, "KL_MDKMX_ATL_HS"), "DCT": (7, "KL_MDKMX_ATL_DKG")}
+UNKNOWN_GEARBOX = GEARBOXES["DCT"]  # A guess for looking at files offline. check_gearbox keeps it from every write.
 RPM_LIMIT = "KWBNMXALU"
 IDENTITY = ("engine_type", "transmission", "chassis")
 CAR_FIELDS = {"name": str, "status": str, "evidence": str, "engine_type": str, "transmission": str, "chassis": str,
@@ -89,7 +90,7 @@ def load_car(name, folder=CARS):
     need(car["gears"] in (6, 7) and 6000 <= car["red_line"] <= 8000, "A car has 6 or 7 gears and a red line of 6,000 to 8,000 rpm.")
     need(car["status"] == "candidate" or (car["converted_rom"] and car["transmission"] in GEARBOXES),
          "A confirmed car needs converted_rom, and its gearbox in the list in tools/bm3_plan.py.")
-    gears, limit = GEARBOXES.get(car["transmission"], UNSEEN_GEARBOX)
+    gears, limit = GEARBOXES.get(car["transmission"], UNKNOWN_GEARBOX)
     need((car["gears"], car["engine_limit"]) == (gears, limit),
          f"A car whose gearbox BM3 calls {car['transmission']} has {gears} gears and its limit in {limit}.")
     return car
@@ -120,7 +121,20 @@ def check_copy(car, copy, converted=True):
 def check_roms(car, tree, stock):
     """What was opened must be what the map list named."""
     for what, side, rom in (("stock map", stock, car["stock_rom"]), ("copy", tree, car["converted_rom"])):
-        need(rom and side.get("romVersion") == rom, f"The {what}'s tables are of ROM {side.get('romVersion') or 'unknown'}, not {rom or 'in the profile'}.")
+        check_tree(car, what, side, rom)
+
+
+def check_tree(car, what, tree, rom):
+    """One opened map: the ROM it should be of, and the engine speed up to which the profile lets power be checked."""
+    need(rom and tree.get("romVersion") == rom, f"The {what}'s tables are of ROM {tree.get('romVersion') or 'unknown'}, not {rom or 'in the profile'}.")
+    limit = max(x for row in find(tree["tables"], RPM_LIMIT)["rows"] for x in row)
+    need(limit == car["red_line"], f"The {what}'s rpm limit is {limit:.0f}, not the {car['red_line']} of this car's profile.")
+
+
+def check_gearbox(car):
+    """Before any write. Offline an unknown gearbox may be looked at, as a guess."""
+    need(car["transmission"] in GEARBOXES, f"BM3 calls this gearbox \"{car['transmission']}\", and nobody has established which limit table "
+         "it uses. Nothing can be written for it. See docs/another-car.md.")
 
 
 def load_config(text, cars=CARS):
@@ -312,9 +326,6 @@ def check_base(tree, stock, car):
     """Refuse a map that is not a complete conversion of stock with stock's shared tables."""
     check_roms(car, tree, stock)
     tables, drift, edited = tree["tables"], [], (*EDITED, car["engine_limit"])
-    for side in (stock["tables"], tables):
-        limits = [x for row in find(side, RPM_LIMIT)["rows"] for x in row]
-        need(max(limits) == car["red_line"], f"The map's rpm limit is {max(limits):.0f}, not the {car['red_line']} of this car's profile.")
     limit = max(find(stock["tables"], car["engine_limit"])["rows"][0])
     need(abs(limit - car["stock_nm"]) <= 1, f"The stock map permits {limit:.0f} Nm, not the {car['stock_nm']} Nm of this car's profile.")
     missing = stock["tables"].keys() - tables.keys() - set(car["conversion_missing"])
@@ -609,7 +620,7 @@ def verify_settings(before, after, plan):
 def draft_car(found, stock, copy=None):
     """A profile to start from, out of a pulled stock map and its conversion. Names only, no table values."""
     tables = stock["tables"]
-    count, engine = GEARBOXES.get(found["transmission"], UNSEEN_GEARBOX)
+    count, engine = GEARBOXES.get(found["transmission"], UNKNOWN_GEARBOX)
     gears = max(find(tables, GEAR_LIMITS[0])["v"])
     top = max(find(tables, engine)["rows"][0])
     axes = missing = moved = ()
@@ -623,7 +634,9 @@ def draft_car(found, stock, copy=None):
     fields = {"name": "", "status": "candidate", "evidence": "", **found, "converted_rom": copy["romVersion"] if copy else "", "gears": count,
               "engine_limit": engine, "stock_nm": round(top), "bmw_nm": 0, "bmw_nm_rpm": [0, 0], "bmw_kw": 0, "bmw_kw_rpm": [0, 0], "red_line": round(max(map(max, find(tables, RPM_LIMIT)["rows"]))),
               "conversion_axes": list(axes), "conversion_missing": list(missing), "conversion_resampled": list(moved)}
-    notes = [f"The gear tables have rows up to {gears:g}.",
+    unknown = [] if found["transmission"] in GEARBOXES else [
+        f"NOT KNOWN which gearbox BM3 means by \"{found['transmission']}\". gears and engine_limit are a guess. Nothing can be written with it."]
+    notes = [*unknown, f"The gear tables have rows up to {gears:g}.",
              "Maximum torque limits in this map: " + ", ".join(sorted(n for n in tables if n.startswith("KL_MDKMX_ATL_")))]
     if copy:
         changed = sorted(n for n in tables.keys() & copy["tables"].keys() if not same(tables[n], tables[n]["rows"], copy["tables"][n]["rows"]))

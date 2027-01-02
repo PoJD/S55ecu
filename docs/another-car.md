@@ -14,7 +14,7 @@ The engine is the same. This is what we know from one manual car's stock map, an
 |---|---|
 | **Same** | BMW gives both gearboxes 550 Nm and 302 kW in the M2 Competition, and 550 Nm and 331 kW in the M2 CS. In our stock map *Maximum Torque Limit (DCT)* and *(6MT)* hold equal values. |
 | **Strength** | BMW runs the same type, GS7D36BG, with 600 Nm in the M4 GTS. See [the gearboxes](sources.md#the-gearboxes). That is another car with its own software. It makes 550 Nm plausible and proves no reserve in yours. |
-| **What BM3 calls it** | We have seen only *Manual*. The tools take any other word as a DCT, as long as the profile is a candidate. |
+| **What BM3 calls it** | We have seen only *Manual*. The tools also know the word *DCT*, letter for letter. **With any other word they write nothing**, since it does not say which limit table your gearbox uses. |
 | **Other table** | So the shared limit of a DCT should be `KL_MDKMX_ATL_DKG`. Not confirmed on a car. |
 | **Seventh gear** | The gear tables have rows for it, and a curve takes `gear7`. BM3's own Torque By Gear stops at 6th. |
 | **Other ratios** | The DCT is shorter: first 4.806 against 4.110, second 2.593 against 2.315, third 1.701 against 1.542. The same Nm push about 17, 12 and 10 % harder. For our traction multiply `gear1` to `gear3` by about 0.86, 0.89 and 0.91. |
@@ -38,7 +38,8 @@ your car and names what differs. Then:
 This reads your file only. It writes names and limits, no table contents. Check every line:
 
 - `engine_type`, `transmission`, `chassis`, `stock_rom`: what BM3 says about your car. Leave them.
-- `gears`, `engine_limit`: from the gearbox. For anything but a manual the tool takes 7 and the DCT table, and refuses another pair.
+- `gears`, `engine_limit`: from the gearbox. The tool takes them from BM3's word, *Manual* or *DCT*, and refuses another pair. **If it prints NOT KNOWN**, they are a
+  guess and every live plan is refused. Open an issue with the word, your gearbox and how you know it. We add the word to the list in the code.
 - `stock_nm`: the highest value of that limit. **If it is not 550, stop and open an issue.** The 550 Nm and 350 kW
   limits rest on the M2 Competition and M2 CS.
 - `bmw_nm`, `bmw_kw` and their ranges: BMW's published output for your car, with the sheet named in `evidence`.
@@ -67,7 +68,7 @@ A candidate needs one more word on every `apply`: `--unproven`. It says that you
 4. Preview offline with `--copy` and `--stock`. In the list, your own gearbox's *Maximum Torque Limit* must appear, not the other one.
 5. `plan` and `apply --unproven` again. It must end with **Applied and read back**.
 
-That is enough for a first pull request. The status then becomes `readback`. We also add your gearbox's name to the list in the code.
+That is enough for a first pull request. The status then becomes `readback`.
 
 ## 3. Drive it, if you want to go on
 

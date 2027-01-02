@@ -74,16 +74,18 @@ def note_for(config):
 
 def build(config):
     """Plan against the account as it is now. Returns the plan and what it was based on."""
-    everything, note = maps(), note_for(config)
-    planner.check_car(config["car"], planner.identity(planner.find_stock(everything)))
+    everything, note, known = maps(), note_for(config), config["car"]
+    planner.check_gearbox(known)
+    planner.check_car(known, planner.identity(planner.find_stock(everything)))
     car = planner.one_car(everything)
     target = planner.find_map(everything, config["name"], own_profile())
+    stock = tree(planner.find_stock(everything)["id"])
+    planner.check_tree(known, "stock map", stock, known["stock_rom"])
     if target is None:
         return planner.plan_create(config, everything, note), None
     planner.need(target.get("vin") == car and planner.find_stock(everything).get("vin") == car,
                  "The map or the stock map is not marked as this car's.")
-    now = {"map": target, "tree": tree(target["id"]), "settings": settings(target["id"])}
-    now["stock"] = tree(planner.find_stock(everything)["id"])
+    now = {"map": target, "tree": tree(target["id"]), "settings": settings(target["id"]), "stock": stock}
     return planner.plan_change(config, target, now["tree"], now["stock"], now["settings"], note), now
 
 
@@ -92,12 +94,13 @@ def create(config, plan):
     added = [m for m in maps() if m["id"] not in plan["maps"]]
     if len(added) != 1 or added[0].get("vin") != plan["car"]:
         raise session.SessionError("The conversion did not produce one new map for this car. Look in the app.")
-    made = added[0]["id"]
+    made, known = added[0]["id"], config["car"]
     try:
         planner.check_own(added[0], own_profile())
         # A candidate's profile cannot know the converted ROM yet. The second plan needs it.
-        planner.check_copy(config["car"], added[0], converted=bool(config["car"]["converted_rom"]))
-    except planner.PlanError as error:
+        planner.check_copy(known, added[0], converted=bool(known["converted_rom"]))
+        planner.check_tree(known, "copy", tree(made), known["converted_rom"] or added[0].get("romVersion"))
+    except (session.SessionError, planner.PlanError) as error:
         raise session.SessionError(f"{error} The new copy stays in the account without our name. DO NOT FLASH it. Delete it in the app.") from error
     path, data = plan["writes"][1]
     write(path, {**data, "id": made})
