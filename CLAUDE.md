@@ -42,6 +42,7 @@ informal, in masculine forms. He works from a phone. Never require a laptop.
 .venv/bin/python tools/bm3.py login       # paste the link on standard input
 .venv/bin/python tools/bm3.py plan maps/road-v2.toml
 .venv/bin/python tools/bm3.py apply maps/road-v2.toml --approve PLAN_ID
+.venv/bin/python tools/bm3.py logs --out DIR   # datalogs DIR lacks. DIR is the scratchpad
 .venv/bin/python tools/bm3.py logout      # only when the owner ends the session
 ```
 

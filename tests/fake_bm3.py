@@ -97,6 +97,10 @@ class FakeBM3:
             return 403, {}
         if path == self.fail:
             return 500, {}
+        if path == "/getlogs":
+            return 200, [{"id": "L1", "createdDate": "2027-01-02 10:15:00+0000"}]
+        if path == "/dlog":
+            return 200, "Time,Gear[]\n0,1\n"
         if path == "/map/v2/tabletree":
             return 200, self.raw(self.trees[q["mapId"]])
         if path.startswith("/mapconfig/"):

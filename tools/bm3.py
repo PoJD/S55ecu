@@ -3,6 +3,7 @@
 login   read a sign-in link from standard input and open a session
 status  show whether the session is alive and what the gate refused
 pull    save one map's tables and settings as JSON outside the repository
+logs    download the datalogs a folder does not have yet
 compare  count the differences between two pulled maps, without showing values
 plan    show exactly what a config would change, with a plan ID
 channels  show which log channels a list in logging/ selects, and save them if approved
@@ -13,7 +14,9 @@ import argparse
 import json
 import os
 from pathlib import Path
+import re
 import sys
+from urllib.parse import quote
 
 import bm3_channels
 import bm3_plan as planner
@@ -156,6 +159,19 @@ def run(args):
         return 0 if ended else 1
     elif args.command == "channels":
         return channels(args)
+    elif args.command == "logs":
+        folder = outside(args.out)
+        folder.mkdir(mode=0o700, parents=True, exist_ok=True)
+        answer, new = read("GET", "/getlogs") or [], 0
+        for entry in answer if isinstance(answer, list) else answer.get("logs") or []:
+            path = folder / ("log_" + re.sub(r"[ :]", "", entry["createdDate"][:19]) + ".csv")
+            if not path.exists():
+                text = read("GET", f"/dlog?id={quote(entry['id'])}")
+                if not isinstance(text, str) or not text.startswith("Time"):
+                    raise session.SessionError("A datalog did not arrive as CSV.")
+                path.write_text(text, encoding="utf-8")
+                new += 1
+        print(f"{new} new logs.")
     elif args.command == "compare":
         print("\n".join(planner.compare(*(json.loads(path.read_text()) for path in args.files))))
     elif args.command == "pull":
@@ -204,6 +220,8 @@ def main(argv=None):
     pull = commands.add_parser("pull")
     pull.add_argument("map")
     pull.add_argument("--out", type=Path, required=True)
+    saved = commands.add_parser("logs")
+    saved.add_argument("--out", type=Path, required=True)
     compared = commands.add_parser("compare")
     compared.add_argument("files", type=Path, nargs=2)
     chosen = commands.add_parser("channels")

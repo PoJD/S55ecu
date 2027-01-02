@@ -205,6 +205,14 @@ class EndToEndTest(unittest.TestCase):
         self.assertEqual(self.run_cli("logout"), (0, "Signed out.\n"))
         self.assertEqual(self.run_cli("status")[0], 2)
 
+    def test_logs_are_downloaded_once(self):
+        out = self.folder / "logs"
+        self.assertEqual(self.run_cli("logs", "--out", out), (0, "1 new logs.\n"))
+        self.assertEqual((out / "log_2027-01-02101500.csv").read_text(), "Time,Gear[]\n0,1\n")
+        self.assertEqual(self.run_cli("logs", "--out", out), (0, "0 new logs.\n"))
+        self.assertEqual(self.run_cli("logs", "--out", ROOT / "logs")[0], 2)
+        self.assertEqual(self.writes(), [])
+
     def test_log_channels(self):
         wishes = self.folder / "log.toml"
         wishes.write_text('standard = ["IAT[C]", "Nothing"]\nram = ["Map Slot"]')

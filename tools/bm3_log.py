@@ -19,7 +19,7 @@ import sys
 CYLINDERS = range(1, 7)
 NAMES = {"time": "time", "accelpedal": "pedal", "enginespeed": "rpm", "gear": "gear",
          "loadactrel": "load", "map": "map", "mafhfm": "air", "iat": "iat",
-         "knockdetected": "knock", "bootmod3mapslot": "slot", "mapslot": "slot",
+         "knockdetected": "knock", "vehiclespeed": "speed", "bootmod3mapslot": "slot", "mapslot": "slot",
          "hpfpact": "rail", "hpfptarget": "rail target", "lambdaactbank1": "lambda 1", "lambdaactbank2": "lambda 2",
          "lambdatarget": "lambda target", "stftbank1ctrlfactword": "trim 1", "stftbank2integ": "trim 2",
          "torqueatclutchactual": "torque", "torqueatclutchtarget": "torque target", "torquelimitactiveflag": "limit",

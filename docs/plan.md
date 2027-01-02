@@ -106,7 +106,8 @@ rest on the drive.
 For S03, the light-throttle jerk. There is no recent log and no calm log made for it. This one
 gives the comparison that was missing: same road, same hardware, only the map differs.
 
-**Read:** ignition steps of 6 degrees or more between two rows, per minute, in the first
+**Read** with `tools/bm3_calm.py`: surges of engine speed, compared with the jerks the owner
+remembers, and ignition steps of 6 degrees or more between two rows, per minute, in the first
 second after a lift and in steady driving. The 2020 and 2021 logs have about 70 and 17 to 33.
 Also lambda, trims, throttle angle and load around each jerk.
 
