@@ -5,7 +5,7 @@ Codex audits, Claude maintains, the owner decides. Write each review to
 
 | Audit | Topic | State |
 |---|---|---|
-| [A001](audit/A001-topic.md) | Road v2 before the first flash | Hold. Answered and decided by the owner 2027-01-02, retest 4 answered, waits for retest 5 |
+| [A001](audit/A001-topic.md) | Road v2 before the first flash | **Closed 2027-01-02.** First flash and full load stay on hold until the conditions in the [plan](plan.md) are met |
 
 ## Where a mistake would cost most
 
