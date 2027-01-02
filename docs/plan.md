@@ -29,7 +29,8 @@ its own limits and its own evidence. Nothing in Road prepares for it.
 ## Road v2
 
 [`maps/road-v2.toml`](../maps/road-v2.toml), values **approved by the
-owner on 2027-01-02**. The copy exists in BM3, still with converted stock values. Base is the car's stock map. Third
+owner on 2027-01-02**. Written to BM3 the same
+day. All 95 target tables read back right and the other 780 are unchanged. Not flashed. Base is the car's stock map. Third
 gear, permitted Nm at the clutch:
 
 | Slot | 2,500 | 3,000 | 4,000 | 5,000 | 6,000 | 7,000 rpm | Top | 1st / 2nd / 3rd gear |
@@ -65,6 +66,10 @@ whether the owner misses the midrange.
   curve goes into the other two, moving and from standstill. The exhaust flap tables stay
   stock, so the buttons still work the flaps. Torque monitoring already has to accept this
   curve in Sport.
+- **Sport display.** Power to 480 PS and torque to 560 Nm, the same in every slot, so the needles
+  show the difference between slots. The car accepts only fixed scales, such as 400, 480, 560
+  and 640. The slots' estimates of 450 to 476 PS and 550 Nm therefore share one scale. The
+  torque table has no slot versions anyway.
 - **One mode difference remains.** Sport holds more boost ready at part load, by *Base Boost
   Pressure Bias*. Comfort may therefore still answer later after the same pedal movement.
   Raising it costs fuel and can affect the throttle and burbles, so it waits for a drive.
@@ -99,7 +104,7 @@ whether the owner misses the midrange.
 | S01 | Turbocharger noise | Open. Needs a shaft play check, not a map. Logs can add boost against target and wastegate duty. |
 | S02 | Ignition, fuel, boost | Open. Retard of single cylinders above 6,000 rpm in every tune logged. No log since the Eventuri parts. |
 | S03 | Light-throttle jerk | Open, **two map causes found below.** |
-| S04 | Sport display reads 80 | **Cause found.** Slot 3's HP scale is 10, times 8. Stock is 60. Road v2 uses stock. |
+| S04 | Sport display reads 80 | **Cause found.** Slot 3's HP scale is 10, times 8. Stock is 60. Road v2 has 60 in every slot. |
 | S05 | Access and switchable tables | **Closed.** |
 | S06 | Burbles vanish after a slot change | **Likely cause below.** |
 

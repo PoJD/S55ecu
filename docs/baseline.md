@@ -63,6 +63,9 @@ Three-slot CustomROM 1.2 by a professional tuner, last saved 2021-11-01, last fl
 - The reported 30 and 10 % reductions apply to slot 1 only. The map's own description says
   30-15-0. Slot 3, the one he drives, has none.
 - The pedal table for a manual car differs from stock only at small pedal and low speed.
+- **Its torque display is inflated.** *Torque Adjustment* turns the DME's torque into the shown
+  value. Stock is one to one. Here 80 Nm shows as 200, and 550 Nm as 750 at 3,500 rpm.
+  Readings from this display are no evidence of output.
 - **Protection is loosened against stock.** The load monitor table is zeroed, as PTF's own
   table description suggests for higher output. The exhaust temperature limit is 1,100 instead
   of 1,000 C. Filling is no longer reduced for ignition retard, and only above 95 C intake

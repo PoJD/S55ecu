@@ -34,14 +34,15 @@ it, and `reduction_pct` for BM3's own Torque By Gear. The planner
    BMW's torque monitoring would need changing, and more than 350 kW,
 4. raises the shared 6MT torque limit to the highest curve, never below stock,
 5. with `pedal = "sport"`, copies the Sport pedal curve to the other drive modes,
-6. sets the number of active slots, turns AntiLag off, sets Torque By Gear, and keeps the
+6. with `display`, sets the sport display's full scale in every slot,
+7. sets the number of active slots, turns AntiLag off, sets Torque By Gear, and keeps the
    catalyst and OPF monitors and the speed limiter off, as this car's exhaust needs.
 
 A slot without a curve has 550 Nm in every gear under the raised shared limit. It is not
 stock.
 
 It never moves an axis and never touches a map that is locked, export-blocked or tied to a
-tuner. The ID of a change covers every new value and the map's whole content and
+tuner other than the owner's own profile, which BM3 stamps on every save. The ID of a change covers every new value and the map's whole content and
 settings before it. Map and revision IDs are not part of it.
 
 Preview without an account, from pulled files:

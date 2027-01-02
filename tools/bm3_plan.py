@@ -14,6 +14,11 @@ ENGINE_LIMIT = "KL_MDKMX_ATL_HS"  # Maximum Torque Limit (6MT), shared by all sl
 # Pedal progression, moving and from standstill. 0 Comfort, 1 Sport, 2 Sport Plus. Shared.
 PEDALS = ("KF_PEDAL_{}", "KF_PEDAL_{}_ANF")
 PEDAL_TABLES = tuple(name.format(mode) for name in PEDALS for mode in range(3))
+# Full scale of the sport display is the value times 8. The DME sends the scale as a code
+# and knows only these steps (KL_EDA_P_BSSCAL2BUS). Torque has one table per unit setting.
+POWER_SCALE = "K_EDA_P_ANZ_SPORT_BS_SCAL_CODE2"
+TORQUE_SCALES = tuple(f"K_EDA_MD_ANZ_BS_SCAL_CODE{code}" for code in (0, 1, 4))
+SCALE_STEPS = (10, 15, 20, 25, *range(30, 141, 10))
 SLOT_COUNT = "MAPSWITCH_MODES"
 ANTILAG = "ANTILAG_MAPACTIVATION"
 CONVERSION_CHANGES = {"KWBNMXALU"}  # Seen to differ right after BM3's own conversion, 2027-01-01
@@ -46,13 +51,17 @@ def load_config(text):
         config = tomllib.loads(text)
     except tomllib.TOMLDecodeError as error:
         raise PlanError(f"Invalid TOML: {error}") from error
-    need({"name", "status", "base", "slot"} <= set(config) <= {"name", "status", "base", "slot", "pedal"},
-         "Expected name, status, base, slot and optionally pedal.")
+    need({"name", "status", "base", "slot"} <= set(config) <= {"name", "status", "base", "slot", "pedal", "display"},
+         "Expected name, status, base, slot and optionally pedal and display.")
     need(config.get("pedal", "sport") == "sport", "pedal is sport or absent.")
     need(isinstance(config["name"], str) and re.fullmatch(r"[\w .-]{3,60}", config["name"]),
          "Expected a short map name.")
     need(config["status"] in ("draft", "approved"), "Status is draft or approved.")
     need(config["base"] == "stock", "Only the stock map is supported as a base.")
+    display = config.get("display", {"power_ps": 480, "torque_nm": 640})
+    need(isinstance(display, dict) and set(display) == {"power_ps", "torque_nm"}
+         and all(type(v) is int and v / 8 in SCALE_STEPS for v in display.values()),
+         "display takes power_ps and torque_nm, as scales the car knows, such as 480 or 560.")
     slots = config["slot"]
     need(isinstance(slots, list) and 1 <= len(slots) <= 4, "Expected one to four slots.")
     for index, slot in enumerate(slots, 1):
@@ -172,7 +181,8 @@ def pedal_rows(config, stock):
 def check_base(tree, stock):
     """Refuse a map whose shared tables are not the stock ones."""
     drift = [name for name, table in stock["tables"].items()
-             if name in tree["tables"] and name not in (*GEAR_LIMITS, ENGINE_LIMIT, *PEDAL_TABLES, *CONVERSION_CHANGES)
+             if name in tree["tables"] and name not in (*GEAR_LIMITS, ENGINE_LIMIT, *PEDAL_TABLES, *TORQUE_SCALES, POWER_SCALE,
+                                                              *CONVERSION_CHANGES)
              and ((table["h"], table["v"]) != (tree["tables"][name]["h"], tree["tables"][name]["v"])
                   or not same(table, table["rows"], tree["tables"][name]["rows"]))]
     need(not drift, "Not a clean copy of stock. These tables differ: " + ", ".join(sorted(drift)[:8]))
@@ -192,6 +202,10 @@ def target_tables(config, tree, stock):
             for name in GEAR_LIMITS:
                 name += "" if index == 1 else f"_MAP{index}"
                 wanted[name] = gear_rows(tables[name], wanted[name], slot["torque"])
+    if display := config.get("display"):
+        wanted.update({name: [[display["torque_nm"] / 8]] for name in TORQUE_SCALES})
+        for index in range(1, len(slots) + 1):
+            wanted[POWER_SCALE + ("" if index == 1 else f"_MAP{index}")] = [[display["power_ps"] / 8]]
     return wanted
 
 
@@ -219,6 +233,11 @@ def target_settings(config, settings):
         changed = {k: v for k, v in wanted.items() if plain(current.get(k)) != plain(v)}
         if index == 1:
             changed.update({k: True for k in HARDWARE_OFF if plain(current.get(k)) != "true"})
+        if display := config.get("display"):
+            scales = {"sportDisplayPowerHpPsMax": display["power_ps"]}
+            if index == 1:
+                scales["sportDisplayTorqueNmMax"] = display["torque_nm"]
+            changed.update({k: v for k, v in scales.items() if plain(current.get(k)) != plain(v)})
         # Unset is not off here: conversion enables AntiLag with default settings.
         if index == 1 and str(current.get("antiLagCustom")).lower() != "false":
             changed["antiLagCustom"] = "false"
@@ -244,15 +263,18 @@ def with_id(plan):
     return {**plan, "plan_id": digest(plan)}
 
 
-def find_map(maps, name):
-    """The config's own map, or None. Refuses anything a tuner or BM3 made."""
+def find_map(maps, name, own_profile=None):
+    """The config's own map, or None. Refuses anything a tuner or BM3 made.
+
+    BM3 stamps a saved map with the saver's tuner profile, so the owner's own is accepted.
+    """
     found = [m for m in maps if m["name"] == name]
     need(len(found) <= 1, "More than one map has this name.")
     if not found:
         return None
     target = found[0]
     need(target.get("customRom") and not target.get("stock"), "The named map is not a CustomROM copy.")
-    need(not (target.get("mapRequestId") or target.get("tunerId") or target.get("exportBlocked")
+    need(not (target.get("mapRequestId") or target.get("tunerId") not in (None, "", own_profile) or target.get("exportBlocked")
               or target.get("locked")), "The named map belongs to a tuner or is protected.")
     return target
 
@@ -298,13 +320,18 @@ def verify(before, after, plan):
 
 
 def verify_settings(before, after, plan):
+    """BM3 stamps each save and fills slots 2 to 4 from slot 1. Anything else is a problem."""
     problems = []
     count = 1 + len(before.get("multiMapConfigs") or [])
     for index in range(1, count + 1):
         expected = {**slot_settings(before, index), **plan["settings"].get(str(index), {})}
         actual = slot_settings(after, index)
+        first = slot_settings(after, 1)
+        filled = {key for key in actual.keys() - expected.keys()
+                  if index > 1 and key in first and plain(actual[key]) == plain(first[key])}
         problems += [f"slot {index}: setting {key}" for key in sorted(expected.keys() | actual.keys())
-                     if str(expected.get(key)).lower() != str(actual.get(key)).lower()]
+                     if key not in filled | {"changedBy", "changedDate"}
+                     and str(expected.get(key)).lower() != str(actual.get(key)).lower()]
     return problems
 
 

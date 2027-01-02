@@ -16,6 +16,12 @@ base = "stock"
 # engine mode to close the exhaust flaps and wants the same pedal in all modes and slots.
 pedal = "sport"
 
+# Sport display, the same full scale in every slot, so the needles can be compared. The
+# car knows only 400, 480, 560, 640 and so on. All four slots need 480 PS and 560 Nm.
+[display]
+power_ps = 480
+torque_nm = 560
+
 # The daily choice. Builds from 450 Nm to 550 Nm, then holds 340 kW.
 [[slot]]
 role = "Road"

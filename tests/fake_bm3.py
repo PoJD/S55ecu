@@ -27,6 +27,8 @@ def stock_tree():
     made = [table("KF_MDKMAX_GANG_MOD1", flat, RPM, GEARS), table("KF_MDKMAX_GANG_MOD2", flat, RPM, GEARS),
             table("KL_MDKMX_ATL_HS", [[550, 550, 550, 400]], RPM), table("SPARK", [[5, 6, 7, 8]], RPM),
             table("SHARED", [[1, 2, 3, 4]], RPM)]
+    made += [table(f"K_EDA_MD_ANZ_BS_SCAL_CODE{code}", [[80]], factor=1) for code in (0, 1, 4)]
+    made.append(table("K_EDA_P_ANZ_SPORT_BS_SCAL_CODE2", [[60]], factor=1))
     for end in ("", "_ANF"):
         for mode, half in enumerate((50, 40, 50)):  # Sport reaches 30 % with less pedal.
             made.append(table(f"KF_PEDAL_{mode}{end}", [[0] * 4, [30] * 4, [100] * 4], RPM, [0, half, 100]))
@@ -36,10 +38,12 @@ def stock_tree():
 def converted(stock):
     tree = copy.deepcopy(stock)
     tree["saveId"] = "c1"
-    for name in ("KF_MDKMAX_GANG_MOD1", "KF_MDKMAX_GANG_MOD2", "SPARK"):
+    for name in ("KF_MDKMAX_GANG_MOD1", "KF_MDKMAX_GANG_MOD2", "SPARK", "K_EDA_P_ANZ_SPORT_BS_SCAL_CODE2"):
         for slot in "234":
             other = copy.deepcopy(stock["tables"][name])
-            other.update(name=f"{name}_MAP{slot}", ext=f"ext-{name}_MAP{slot}", h=[1000, 2000, 5000, 7000])
+            other.update(name=f"{name}_MAP{slot}", ext=f"ext-{name}_MAP{slot}")
+            if len(other["h"]) > 1:
+                other["h"] = [1000, 2000, 5000, 7000]
             if name == "SPARK":
                 other["rows"] = [[9, 9, 9, 9]]  # A preset, unlike slot 1.
             tree["tables"][other["name"]] = other
@@ -88,6 +92,8 @@ class FakeBM3:
             self.trees["m1"], self.settings["m1"] = converted(self.trees[q["id"]]), settings()
         elif path == "/map/rename":
             next(m for m in self.maps if m["id"] == q["id"])["name"] = q["name"]
+        elif path == "/tunerconfig":
+            return 200, {"id": "me"}
         elif path == "/map/saveconfig":
             kept, slot = self.settings[q["id"]], q["activeSlot"]
             if slot == 1:
@@ -100,6 +106,7 @@ class FakeBM3:
                 found = next(t for t in tree["tables"].values() if t["ext"] == ext)
                 found["rows"] = [r["values"] for r in sent["rows"]]
             tree["saveId"] += "+"
+            next(m for m in self.maps if m["id"] == q["mapId"])["tunerId"] = "me"
             if self.corrupt:
                 tree["tables"]["SHARED"]["rows"][0][0] += 1
             return 200, {"id": q["mapId"], "error": []}

@@ -79,6 +79,28 @@ class PlanTest(unittest.TestCase):
         del self.config["pedal"]
         self.assertFalse([name for name in self.plan()["tables"] if "PEDAL" in name])
 
+    def test_display_scales(self):
+        self.assertFalse([name for name in self.plan()["tables"] if "SCAL" in name])
+        self.config["display"] = {"power_ps": 560, "torque_nm": 560}
+        plan = self.plan()
+        self.assertEqual(plan["tables"]["K_EDA_MD_ANZ_BS_SCAL_CODE1"], [[70]])
+        self.assertEqual(plan["tables"]["K_EDA_P_ANZ_SPORT_BS_SCAL_CODE2_MAP2"], [[70]])
+        self.assertEqual(plan["settings"]["1"]["sportDisplayTorqueNmMax"], 560)
+        self.assertEqual(plan["settings"]["2"], {"sportDisplayPowerHpPsMax": 560})
+        with self.assertRaisesRegex(p.PlanError, "display"):
+            p.load_config(CONFIG.replace("[[slot]]", "[display]\npower_ps = 480\ntorque_nm = 600\n[[slot]]", 1))
+
+    def test_settings_bm3_fills_in_are_not_problems(self):
+        before, after = self.settings, copy.deepcopy(self.settings)
+        before["mapConfig"]["limit"] = after["mapConfig"]["limit"] = 23.2
+        after["mapConfig"]["changedDate"] = "now"
+        after["multiMapConfigs"][0]["limit"] = 23.2
+        self.assertEqual(p.verify_settings(before, after, {"settings": {}}), [])
+        after["multiMapConfigs"][0]["limit"] = 30
+        after["multiMapConfigs"][1]["other"] = 1
+        self.assertEqual(p.verify_settings(before, after, {"settings": {}}),
+                         ["slot 2: setting limit", "slot 3: setting other"])
+
     def test_limits_hold(self):
         self.config["slot"][0]["torque"]["nm"] = [300, 500]  # 367 kW at 7,000 rpm.
         with self.assertRaisesRegex(p.PlanError, "above the project's limit"):
@@ -135,6 +157,11 @@ class PlanTest(unittest.TestCase):
                       {"mapRequestId": "r"}, {"locked": True}):
             with self.subTest(extra=extra), self.assertRaises(p.PlanError):
                 p.find_map([{**own, **extra}], "Test map")
+        mine = {**own, "tunerId": "me"}
+        self.assertEqual(p.find_map([mine], "Test map", "me"), mine)
+        for other in ({**mine, "tunerId": "t"}, {**mine, "mapRequestId": "r"}, {**mine, "locked": True}):
+            with self.assertRaises(p.PlanError):
+                p.find_map([other], "Test map", "me")
         with self.assertRaises(p.PlanError):
             p.find_map([own, own], "Test map")
 

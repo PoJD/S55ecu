@@ -55,7 +55,7 @@ def settings(map_id):
 def build(config):
     """Plan against the account as it is now. Returns the plan and what it was based on."""
     everything = maps()
-    target = planner.find_map(everything, config["name"])
+    target = planner.find_map(everything, config["name"], (read("GET", "/tunerconfig") or {}).get("id"))
     if target is None:
         return planner.plan_create(config, everything), None
     now = {"map": target, "tree": tree(target["id"]), "settings": settings(target["id"])}

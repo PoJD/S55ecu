@@ -34,7 +34,8 @@ If the link is refused, request a new one. Do not send a password.
    is written. A preview from a copy whose settings BM3 had not filled in yet does not match:
    this happened on 2027-01-02, with equal tables.
 4. **Readback.** `apply` reads the whole map again. Planned tables must match, and all
-   others must be unchanged.
+   others must be unchanged. BM3 itself stamps the save and fills in defaults for slots 2 to
+   4, which is allowed if they equal slot 1.
 5. **Flash.** The owner checks the map's settings in the app and flashes, offline.
    Keep the current tune in the account as the way back.
 
