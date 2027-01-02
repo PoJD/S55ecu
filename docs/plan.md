@@ -30,18 +30,16 @@ What the map does is in the [design](design.md). How changes reach BM3 is in the
 
 ## 3. Flash
 
-1. Before the drive, with internet: in Maps, tap the cloud at S55 Road v2, which shows
-   **version 1.0**, at Stock Tune and at the current map. Each cloud must turn green.
-2. Lock the AK Motion display.
-3. Right after the drive, connect the CTEK. Ignition on, engine off, three minutes.
-4. The car warns of the battery, switches itself off or shows under 12.4 V: stop.
-5. Lights and climate control off. Driver's belt buckled in. CarPlay off. Phone on Do Not Disturb.
-6. Connect the phone to the adapter. Maps, S55 Road v2, **Flash**, plain **FLASH**.
-7. Leave the doors, the ignition, the adapter and the app alone until it confirms.
-8. Adaptations: **Reset All**. Not DME Reset.
-9. CTEK off. Unlock the display. Start the engine. No warning light, smooth idle.
-10. Live Adjust: slot 1 is active.
-11. Tell Claude it is flashed.
+1. Lock the AK Motion display.
+2. Right after the drive, connect the CTEK. Ignition on, engine off, three minutes.
+3. The car warns of the battery, switches itself off or shows under 12.4 V: stop.
+4. Lights and climate control off. Driver's belt buckled in. CarPlay off. Phone on Do Not Disturb.
+5. Connect the phone to the adapter. Maps, S55 Road v2, **Flash**, plain **FLASH**.
+6. Leave the doors, the ignition, the adapter and the app alone until it confirms.
+7. Adaptations: **Reset All**. Not DME Reset.
+8. CTEK off. Unlock the display. Start the engine. No warning light, smooth idle.
+9. Live Adjust: slot 1 is active.
+10. Tell Claude it is flashed.
 
 A failed or stuck flash: disconnect nothing, leave the ignition on, send a screenshot.
 
@@ -105,11 +103,11 @@ hours. If it is flat again after a few days, test the battery, its warranty may 
 ## 3. Flash
 
 The display blocks the CAN bus, by the owner's experience. Charger, lights, belt and doors
-are BM3's own instructions. The manual (9) wants the stock tune and the new map downloaded
-first, and *Reset All* (13) after a new tune. The app lists maps by itself but
-does not download them: a grey cloud with an arrow is not a downloaded map (manual, 9).
-Version 1.0 was set after the last change of values, so it proves the phone has the final map. Plain FLASH is the standard process (11.5). The
-current map has the same software version as Road v2, so a full write should not be needed.
+are BM3's own instructions. The stock
+tune, the new map in version 1.0 and the current map were downloaded on 2027-01-02, as the
+manual (9) asks. *Reset All* follows a new tune (13). Plain FLASH is the standard process
+(11.5). The current map has the same software version as Road v2, so a full write should not
+be needed.
 
 ## 4. Advanced channels
 
