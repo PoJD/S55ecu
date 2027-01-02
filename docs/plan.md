@@ -65,12 +65,11 @@ A failed or stuck flash: disconnect nothing, leave the ignition on, send a scree
 
 ## 6. Pulls in third
 
-1. **First have the turbochargers' shaft play checked**, both, by the mechanic who suspects them.
-2. A dyno is best, a closed track is next. Warm oil, 100 RON. Slot 1.
-3. Log on. One pull in third, full pedal, 2,500 to 5,000 rpm. Log off. **Go on only when Claude
+1. A dyno is best, a closed track is next. Warm oil, 100 RON. Slot 1.
+2. Log on. One pull in third, full pedal, 2,500 to 5,000 rpm. Log off. **Go on only when Claude
    writes that it is clean.** A missing channel or a gap in the log is not clean.
-4. Then one pull to 7,000 rpm. Wait again. Then a second one.
-5. Slots 2, 3 and 4 the same way, same place, similar temperature. One log per slot.
+3. Then one pull to 7,000 rpm. Wait again. Then a second one.
+4. Slots 2, 3 and 4 the same way, same place, similar temperature. One log per slot.
 
 ## 7. Long pulls
 
@@ -80,7 +79,8 @@ A failed or stuck flash: disconnect nothing, leave the ignition on, send a scree
 
 ## Stop at once
 
-Lift and end the test for a warning light, misfire, rattle, smoke or a smell of fuel. Send the log.
+Lift and end the test for a warning light, misfire, rattle, smoke, a smell of fuel, or a whistle
+that gets louder or turns into scraping. Send the log.
 
 # Part 2: why, and how it is read
 
@@ -158,8 +158,12 @@ passed.
 
 ## 6. Pulls in third
 
-Shaft play comes first, because the mechanic suspects turbocharger wear (S01) and any pull loads
-them, not only a long one. One pull at a time, so that a problem shows once and not four times.
+One pull at a time, so that a problem shows once and not four times.
+
+**The turbochargers are not checked first.** The mechanic suspects wear (S01), and we wanted their
+shaft play checked before any pull. The owner decided on 2027-01-02 to leave it to the yearly
+service in June 2027. Logs cannot replace that check, but they can warn: boost that lags its
+target while the wastegate duty is higher than in earlier pulls ends the tests.
 
 The first look at the torque curves. Third gear is the longest one without a cut in slots 1 to 3.
 

@@ -11,6 +11,7 @@ tools need no packages.
 | `bm3_session.py` | The signed-in browser and the gate for its requests |
 | `bm3_headers.py`, `bm3_log.py` | Channels in a log. Pulls, and ignition retard in them |
 | `bm3_calm.py` | Calm driving: jerks, ignition steps, trims, lambda and rail pressure |
+| `log_store.py` | Checks downloaded logs for private data and copies them to `logs/` |
 
 ## The gate
 

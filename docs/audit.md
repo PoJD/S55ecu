@@ -19,7 +19,7 @@ Codex audits, Claude maintains, the owner decides. Write each review to
 4. **Privacy.** Anything in the tree or history that identifies the owner, the car or the
    account, or reproduces a tuner's work?
 
-Maps, logs and correspondence are private. Treat the [baseline](baseline.md) figures as the
+Maps and correspondence are private. Logs are in `logs/`. Treat the [baseline](baseline.md) figures as the
 maintainer's readings. The owner can show an original if a finding depends on it.
 
 The write requests are modelled on the web app's code and a synthetic server in

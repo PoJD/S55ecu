@@ -20,8 +20,10 @@ decides what changes in the account and is the only one who flashes the car.
 - **Stay signed in until the owner ends the session** (his rule, 2027-01-02), so that he
   need not send links again. An open session allows reading. It is not a yes to a write.
 - **This repository is public.** No credentials, links, tokens, session state, VIN,
-  e-mail address, account or map IDs, screenshots, raw logs or tuner correspondence.
+  e-mail address, account or map IDs, screenshots or tuner correspondence.
   That includes commit messages: no session links there either.
+  **Raw datalogs are public, in `logs/`** (the owner, 2027-01-02, knowing that they show speed
+  with date and time). Only `tools/log_store.py` puts them there.
   No table dumps from BMW or a tuner. `maps/` holds only our own targets. Single
   figures needed for an argument may be quoted.
 - **Never write to a map we did not make.** The tuner's maps are references. Work
@@ -43,12 +45,13 @@ informal, in masculine forms. He works from a phone. Never require a laptop.
 .venv/bin/python tools/bm3.py plan maps/road-v2.toml
 .venv/bin/python tools/bm3.py apply maps/road-v2.toml --approve PLAN_ID
 .venv/bin/python tools/bm3.py logs --out DIR   # datalogs DIR lacks. DIR is the scratchpad
+python3 tools/log_store.py DIR            # the new ones into logs/, then commit
 .venv/bin/python tools/bm3.py logout      # only when the owner ends the session
 ```
 
 [docs/workflow.md](docs/workflow.md) has the owner's side of the sign-in, the two
 approvals and what to do when a readback fails. [tools/README.md](tools/README.md)
-explains the code. Pulled maps and logs go to the session's scratchpad.
+explains the code. Pulled maps stay in the session's scratchpad.
 
 Agree on the values from an offline preview whenever possible. Sign in once, for the live
 part. Only the ID of a live plan can be approved.

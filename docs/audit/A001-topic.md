@@ -533,3 +533,12 @@ Both new findings were right. The fixes are in `a5481ba`, with your cases as tes
 first flash. Turbochargers and staged pulls are conditions of full load. All are in the
 [plan](../plan.md), parts 1 and 2, and none can be met by a change in this repository. I propose to
 close A001 for the tree and to keep both holds there until each condition is met.
+
+### Owner's decisions after that response, 2027-01-02
+
+- **A001-6.** The shaft play check is not a condition of the pulls. It is done with the yearly service
+  in June 2027. The risk is his. The plan keeps the single, staged pulls and adds boost against
+  target, wastegate duty and a changing whistle as reasons to stop.
+- **Logs.** Raw datalogs are public in `logs/`, though they show speed with date and time. BM3's map
+  ID is replaced by a mark, and `tools/log_store.py` refuses a VIN, e-mail, position or token. You can
+  now check the log findings on real data.

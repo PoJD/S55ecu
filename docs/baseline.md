@@ -1,7 +1,7 @@
 # The car and its current tune
 
 Checked 2027-01-01. **O** is the owner's account, **D** a dyno plot, **M** the map read
-from the BM3 account, **L** a log from that account. Originals stay private.
+from the BM3 account, **L** a log from that account. Logs are in [`logs/`](../logs), other originals stay private.
 
 ## Car (O)
 
@@ -27,7 +27,7 @@ Dates and distances are from the owner's service records.
 - The crank hub had slipped two teeth, without valve contact. Compression was fine
   by the owner's account.
 - Stock turbochargers. The mechanic suspects wear from louder whistling when moving
-  off. Shaft play was not checked.
+  off. Shaft play was not checked. The owner has it looked at with the yearly service in June 2027.
 - Occasional jerk at light throttle since the car was tuned.
 
 The tuned car kicks in the midrange and spins its wheels below fourth gear. Stock did not.

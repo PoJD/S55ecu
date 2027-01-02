@@ -77,5 +77,5 @@ The account already had these RAM channels on, but no log so far has them:
 - Load (Actual), (Target) and (Limit), boost setpoint, HPFP actual and target
 - Lambda of both banks, intake temperature, throttle angle, pedal, gear, engine speed
 
-Record every drive, not only pulls. The app keeps logs in the account, where Claude reads
+Record every drive, not only pulls. The app keeps logs in the account, where Claude gets
 them during a session. Note the slot, drive mode, fuel, and the time of anything odd.

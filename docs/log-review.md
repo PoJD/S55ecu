@@ -1,6 +1,15 @@
 # Reading a log
 
-Keep the CSV outside the repository. Note its revision, slot, fuel, hardware and drive mode.
+Raw logs are in [`logs/`](../logs), public by the owner's decision of 2027-01-02. So a session
+reads old logs without a BM3 sign-in. Only a new log needs one, once.
+
+```sh
+.venv/bin/python tools/bm3.py logs --out DIR   # from BM3, outside the repository
+python3 tools/log_store.py DIR                 # checked, then copied to logs/
+```
+
+The file name holds the time in UTC. The header ends with the map's name and a mark for the map,
+in place of its BM3 ID. Everything else is as exported. Note its revision, slot, fuel, hardware and drive mode.
 An upload date alone identifies none of them.
 
 ```sh

@@ -101,14 +101,14 @@ whether the owner misses the midrange.
 - **Compression** was fine in July 2023, he says.
 - **S01.** The mechanic suspects turbocharger wear from the whistle when moving off. The owner
   finds it normal. An open intake and hard charge pipes also make them louder. Road asks for
-  less air than the tuner's map. A shaft play check belongs before the first pull.
+  less air than the tuner's map. The owner leaves the shaft play check to the service in June 2027.
 
 ## Findings
 
 | ID | Topic | State |
 |---|---|---|
 | S00 | Abrupt midrange, fade at the top | **Explained from the tables.** Road v2 is the answer to test. |
-| S01 | Turbocharger noise | Open. Needs a shaft play check, not a map. Logs can add boost against target and wastegate duty. |
+| S01 | Turbocharger noise | Open. Shaft play check in June 2027, at the service. Logs can add boost against target and wastegate duty. |
 | S02 | Ignition, fuel, boost | Open. Retard of single cylinders above 6,000 rpm in every tune logged. No log since the Eventuri parts. |
 | S03 | Light-throttle jerk | Open, **two map causes found below.** |
 | S04 | Sport display reads 80 | **Cause found.** Slot 3's HP scale is 10, times 8. Stock is 60. Road v2 has 60 in every slot. |
