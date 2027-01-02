@@ -147,7 +147,7 @@ def outside(path):
 def run(args):
     if args.command == "login":
         session.start(sys.stdin.read())
-        print("Signed in. The session ends after 45 idle minutes or with logout.")
+        print("Signed in. The session ends with logout, after 12 idle hours, or with the container.")
     elif args.command == "status":
         print(json.dumps(session.request({"op": "status"})["data"], indent=2))
     elif args.command == "logout":

@@ -13,10 +13,11 @@ The owner needs the phone and the chat. Everything else runs in the cloud sessio
    for about 15 minutes.
 5. Paste the link into the chat. The 8-digit code is not needed.
 
-Claude passes the link to `tools/bm3.py login` on standard input. The session lives in
-the memory of one background browser. It ends with `logout`, after 45 idle minutes,
-or **when the cloud container pauses between two messages**, as on 2027-01-02. Nothing is
-saved. So both plans are shown and approved first, and one link then covers all the work.
+Claude passes the link to `tools/bm3.py login` on standard input. The session lives in the
+memory of one background browser, and nothing is saved. Claude keeps it open until the owner
+ends the session. It also ends after 12 idle hours, or **when the cloud container restarts
+between two messages**, as on 2027-01-02. Then a new link is needed. So plans are approved
+before a sign-in where possible, and one link covers all the work.
 
 If the link is refused, request a new one. Do not send a password.
 

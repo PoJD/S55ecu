@@ -18,7 +18,7 @@ import time
 from urllib.parse import urlsplit
 
 HOST = "https://www.bootmod3.net"
-IDLE_SECONDS = 45 * 60
+IDLE_SECONDS = 12 * 60 * 60
 # A cloud session's preinstalled browser, or whatever Playwright installed.
 CHROMIUM = next((p for p in (os.environ.get("BM3_CHROMIUM"), "/opt/pw-browsers/chromium")
                  if p and os.path.exists(p)), None)

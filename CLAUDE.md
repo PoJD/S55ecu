@@ -17,6 +17,8 @@ decides what changes in the account and is the only one who flashes the car.
   auditor's verdict is not that yes. `apply` checks the ID. It cannot check who said it.
 - **Each sign-in needs his request and a link he sends.** Stop at a human check, a
   refusal or anything unexpected on the page. Never solve or bypass one.
+- **Stay signed in until the owner ends the session** (his rule, 2027-01-02), so that he
+  need not send links again. An open session allows reading. It is not a yes to a write.
 - **This repository is public.** No credentials, links, tokens, session state, VIN,
   e-mail address, account or map IDs, screenshots, raw logs or tuner correspondence.
   No table dumps from BMW or a tuner. `maps/` holds only our own targets. Single
@@ -39,7 +41,7 @@ informal, in masculine forms. He works from a phone. Never require a laptop.
 .venv/bin/python tools/bm3.py login       # paste the link on standard input
 .venv/bin/python tools/bm3.py plan maps/road-v2.toml
 .venv/bin/python tools/bm3.py apply maps/road-v2.toml --approve PLAN_ID
-.venv/bin/python tools/bm3.py logout      # always, when the work is done
+.venv/bin/python tools/bm3.py logout      # only when the owner ends the session
 ```
 
 [docs/workflow.md](docs/workflow.md) has the owner's side of the sign-in, the two
