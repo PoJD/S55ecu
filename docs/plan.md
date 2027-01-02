@@ -79,7 +79,7 @@ A failed or stuck flash: disconnect nothing, leave the ignition on, send a scree
 
 ## 8. Share it
 
-**Nothing goes out before the map is flashed and its logs are clean.**
+**Nothing goes out before the map is flashed, its logs are clean and audit A002 is closed.**
 
 1. Claude brings the status in the README and in `cars/` up to date, with the evidence.
 2. Then post it, with a link to the README.

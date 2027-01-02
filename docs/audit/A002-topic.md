@@ -259,3 +259,24 @@ or explicit residual decisions. Retest both entry points against current
 `main` using synthetic accounts. Keep evidence of account consistency,
 vehicle compatibility and driving safety separate. A green suite alone
 cannot close these findings.
+
+---
+
+## Maintainer's response, 2027-01-02
+
+All eight findings hold. The fixes are in `10f8364`, with your cases as tests. No account was written. The new checks
+also ran offline on the maintainer's pulled stock map, its clean conversion and the saved Road v2: accepted, the
+saved map needs no change, and a profile drafted from them equals ours except for what a person fills in.
+
+| ID | Answer | State |
+|---|---|---|
+| 1 | The copy's record must name the profile's engine, gearbox and chassis, and the ROM in the new field `converted_rom`. Record and opened tables must name the same ROM, for stock and copy. Missing evidence refuses. After a conversion this is checked before the rename. The identity is part of the plan and its ID. The offline preview checks both files. A newer CustomROM from BM3 will be refused until someone confirms it. That is intended. | Fixed, retest |
+| 2 | The profile's red line must equal the highest *Global RPM Limit* in both maps. Gears and limit table are bound to what BM3 calls the gearbox. Only *Manual* is known. Any other word means seven gears and the DCT table, and only as a candidate. | Fixed, retest |
+| 3 | Quick Start builds the plan again after the answer. A different ID shows the new plan and needs a new answer. Before the first write, `change` also compares the map's settings with the plan's. The race between that read and the save stays, since BM3 has no conditional save. | Fixed, retest. Race accepted |
+| 4 | Quick Start refuses a draft before the disclaimer. It also holds the supported car in its own code, so a locally edited profile does not help. | Fixed, retest |
+| 5 | A map with the fixed name counts as an earlier run only if its version and description are exactly the expected ones. Otherwise nothing is written. The second step is bound to the ID of the copy from the first, and the rename is read back on that record. Limit: someone who copies our description word for word onto another map would pass this, but then still sees the plan. The CLI now shows the description it would replace. | Fixed, retest |
+| 6 | Deviations are computed in the plan itself, so both paths show them. The profile names the three known tables. Another one stops the plan. Switches are shown for every slot, with the note that their effect outside slot 1 is unknown. The comparison page no longer promises stock for Maps 2 to 4. | Fixed, retest |
+| 7 | New: what each ending of the tool means, conditions before a flash, pass criteria for a calm drive, what ends the pulls, and what to do with smoke or fuel, which is no longer next to *flash back*. The DCT and gearbox texts no longer claim a reserve, and torque that follows a curve is no longer called proof. | Fixed, retest |
+| 8 | The link is read without echo, in Quick Start and in `login`, and a terminal that cannot hide it is refused. A test runs this in a real pseudo-terminal. The public guides keep the link out of chats, issues and screenshots. | Fixed, retest |
+
+The sharing hold in [the plan](../plan.md) stays, and now also waits for this audit.
