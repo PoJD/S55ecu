@@ -1,0 +1,19 @@
+# Channels for Road logs, most important first. Names as BM3 shows them, compared
+# without case, spaces and punctuation. The app limits standard channels to 57 bytes and
+# RAM channels to 83. What does not fit is left out from the end of its list.
+standard = [
+  "Engine speed", "Accel. Pedal", "Gear", "Vehicle Speed",
+  "Ignition Timing 1", "Ignition Timing 2", "Ignition Timing 3",
+  "Ignition Timing 4", "Ignition Timing 5", "Ignition Timing 6", "Knock Detected",
+  "MAP", "Boost pressure (Target)", "Boost (Pre-Throttle)", "Throttle Angle",
+  "Lambda Act. (Bank 1)", "Lambda Act. (Bank 2)", "HPFP Act.", "HPFP (Target)",
+  "IAT", "Load Act. (Rel.)", "Load Target (Rel.)", "Wastegate Duty Cycle (Bank 1)",
+  "MAF HFM", "STFT Bank 1 (CtrlFactWord)", "STFT Bank 2 (Integ)", "Coolant Temp",
+]
+ram = [
+  "bootmod3 Map Slot",
+  "Ignition Timing Corr. Cyl. 1", "Ignition Timing Corr. Cyl. 2", "Ignition Timing Corr. Cyl. 3",
+  "Ignition Timing Corr. Cyl. 4", "Ignition Timing Corr. Cyl. 5", "Ignition Timing Corr. Cyl. 6",
+  "Torque at Clutch (Actual)", "Torque at Clutch (Target)", "Torque Limit Active (Flag)",
+  "Load (Limit)", "Load (Target)", "Load (Actual)",
+]

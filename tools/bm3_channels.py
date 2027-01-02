@@ -1,0 +1,81 @@
+"""Choose the account's log channels from a list in logging/. Pure logic, no network.
+
+The app shows and logs what the account has selected. Limits are the web app's own.
+"""
+import re
+import tomllib
+
+from bm3_plan import PlanError, need, with_id
+
+LIMITS = {"standard": 57, "ram": 83}
+
+
+def key(name):
+    return re.sub(r"[^a-z0-9]", "", re.sub(r"^\(RAM\)", "", name.strip()).casefold())
+
+
+def load_wishes(text):
+    try:
+        wishes = tomllib.loads(text)
+    except tomllib.TOMLDecodeError as error:
+        raise PlanError(f"Invalid TOML: {error}") from error
+    need(set(wishes) == set(LIMITS) and all(
+        isinstance(names, list) and names and all(isinstance(n, str) and key(n) for n in names)
+        and len({key(n) for n in names}) == len(names) for names in wishes.values()),
+         "Expected standard and ram lists of unique channel names.")
+    return wishes
+
+
+def kind(channel):
+    return "ram" if channel.get("ram") else "standard"
+
+
+def plan_channels(wishes, channels):
+    """Select the wished channels that exist and fit. Everything else goes off."""
+    need(channels, "BM3 offers no log channels for this car.")
+    chosen, missing, too_big = set(), [], []
+    for group, limit in LIMITS.items():
+        mine = [c for c in channels if kind(c) == group]
+        need(all(type(c.get("bytes")) is int and c["bytes"] > 0 and c.get("pid") for c in mine),
+             "A channel has no size or ID.")
+        used = sum(c["bytes"] for c in mine if c.get("required"))
+        chosen |= {c["pid"] for c in mine if c.get("required")}
+        for name in wishes[group]:
+            found = [c for c in mine if key(c["name"]) == key(name)]
+            if len(found) != 1:
+                missing.append(name)
+            elif found[0]["pid"] not in chosen:
+                if used + found[0]["bytes"] <= limit:
+                    used += found[0]["bytes"]
+                    chosen.add(found[0]["pid"])
+                else:
+                    too_big.append(name)
+    on = sorted(c["name"] for c in channels if c["pid"] in chosen)
+    off = sorted(c["name"] for c in channels if c.get("selected") and c["pid"] not in chosen)
+    plan = with_id({"action": "channels", "select": sorted(chosen), "channels": channels})
+    return {**plan, "on": on, "off": off, "missing": missing, "too_big": too_big}
+
+
+def payloads(plan):
+    """The web app saves default, RAM and other channels as three separate lists."""
+    chosen = set(plan["select"])
+    groups = {}
+    for channel in plan["channels"]:
+        group = "ram" if channel.get("ram") else "default" if channel.get("def") else "other"
+        on = channel["pid"] in chosen
+        groups.setdefault(group, []).append({**channel, "selected": on, "showInDash": on})
+    return [{"channels": group} for group in groups.values()]
+
+
+def verify(plan, after):
+    selected = {c["pid"] for c in after if c.get("selected")}
+    return [f"channel {c['name']}" for c in plan["channels"]
+            if (c["pid"] in selected) != (c["pid"] in set(plan["select"]))]
+
+
+def report(plan):
+    lines = [f"Plan {plan['plan_id']} for log channels"]
+    for label, names in (("on", plan["on"]), ("turned off", plan["off"]),
+                         ("not offered", plan["missing"]), ("does not fit", plan["too_big"])):
+        lines += [f"  {label} ({len(names)}): " + ", ".join(names)] if names else []
+    return "\n".join(lines)

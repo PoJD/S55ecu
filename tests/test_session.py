@@ -151,6 +151,19 @@ class EndToEndTest(unittest.TestCase):
         self.assertEqual(self.run_cli("logout"), (0, "Signed out.\n"))
         self.assertEqual(self.run_cli("status")[0], 2)
 
+    def test_log_channels(self):
+        wishes = self.folder / "log.toml"
+        wishes.write_text('standard = ["IAT[C]", "Nothing"]\nram = ["Map Slot"]')
+        code, text = self.run_cli("channels", wishes)
+        self.assertEqual((code, self.writes()), (0, []), text)
+        self.assertIn("turned off (1): Oil", text)
+        self.assertIn("not offered (1): Nothing", text)
+        self.assertEqual(self.run_cli("channels", wishes, "--approve", "000000000000")[0], 2)
+        self.assertEqual(self.writes(), [])
+        code, text = self.run_cli("channels", wishes, "--approve", text.split()[1])
+        self.assertEqual(code, 0, text)
+        self.assertEqual({c["pid"] for c in self.bm3.channels if c["selected"]}, {"1", "2", "4"})
+
     def test_draft_and_bad_readback(self):
         self.run_cli("apply", self.config, "--approve", self.plan_id())
         change, before = self.plan_id(), len(self.writes())

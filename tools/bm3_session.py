@@ -26,10 +26,10 @@ LINK = re.compile(r"https://(?:www\.)?bootmod3\.net/auth/link#t=([\w.~%-]{8,2048
 STATIC = re.compile(r"/www/.*\.(?:js|css|html|png|svg|gif|jpe?g|woff2?|ttf|otf|eot|ico|json|map)")
 READ_GETS = re.compile(
     r"/(?:|www/|www/index\.html|maps|vehicle/clientsession|tunerconfig|tunereqs|tuners|tunersNoFilter|"
-    r"ots|getlogs|dlog|editor/maps|mapconfig/[\w-]+|tunereqhist/[\w-]+|logout|cdn-cgi/[\w/.-]+)")
+    r"ots|getlogs|dlog|editor/maps|mapconfig/[\w-]+|logconfig(?:all)?/[A-HJ-NPR-Z0-9]{17}|tunereqhist/[\w-]+|logout|cdn-cgi/[\w/.-]+)")
 READ_POSTS = {"/map/v2/tabletree", "/map/versions", "/table/versions",
               "/api/v3/auth/email-sign-in/redeem"}
-WRITES = {"/map/crom", "/map/rename", "/map/v2/saveall", "/map/saveconfig"}
+WRITES = {"/map/crom", "/map/rename", "/map/v2/saveall", "/map/saveconfig", "/updatelogchannels"}
 SIGN_IN_HOSTS = {"identitytoolkit.googleapis.com", "securetoken.googleapis.com"}
 LIBRARY_HOSTS = {"fonts.googleapis.com", "fonts.gstatic.com", "www.gstatic.com",
                  "ajax.googleapis.com", "cdnjs.cloudflare.com", "cdn.jsdelivr.net"}

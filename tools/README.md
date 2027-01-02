@@ -6,6 +6,7 @@ tools need no packages.
 | File | Role |
 |---|---|
 | `bm3.py` | The command line: login, status, pull, plan, apply, logout |
+| `bm3_channels.py` | Which log channels to select, within BM3's size limits. No network |
 | `bm3_plan.py` | Config to exact table values, plan ID, verification. No network |
 | `bm3_session.py` | The signed-in browser and the gate for its requests |
 | `bm3_headers.py`, `bm3_log.py` | Channels in a log. Pulls, and ignition retard in them |

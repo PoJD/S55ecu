@@ -12,6 +12,7 @@ const angular = {element: () => ({injector: () => ({get: n => n === '$http' ? ht
 fetch('/liketuner/1').catch(() => 0); fetch('/map/export', {method: 'POST', body: '{}'}).catch(() => 0);
 </script><button onclick="http({method: 'POST', url: WS_BASE_URL + '/api/v3/auth/email-sign-in/redeem',
   data: {token: location.hash.slice(3)}})">Sign in to bootmod3 in this browser</button>"""
+VIN = "FAKEFAKEFAKE12345"
 RPM = [1000, 3000, 5000, 7000]
 GEARS = [0, 1, 2, 3, 4, 5, 6, 7]
 
@@ -59,9 +60,13 @@ def settings():
 class FakeBM3:
     def __init__(self):
         self.signed_in, self.corrupt, self.seen = False, False, []
-        self.maps = [{"id": "m0", "name": "Stock", "stock": True, "saveId": "s1"},
+        self.maps = [{"id": "m0", "name": "Stock", "stock": True, "saveId": "s1", "vin": VIN},
                      {"id": "m9", "name": "Tuner map", "customRom": True, "exportBlocked": True}]
         self.trees, self.settings = {"m0": stock_tree()}, {}
+        self.channels = [{"pid": "1", "name": "Engine speed", "bytes": 2, "def": True, "required": True, "selected": True},
+                         {"pid": "2", "name": "IAT[C]", "bytes": 1, "def": True, "selected": False},
+                         {"pid": "3", "name": "Oil", "bytes": 1, "selected": True},
+                         {"pid": "4", "name": "(RAM) Map Slot", "bytes": 1, "ram": True, "selected": False}]
 
     def forward(self, route):
         request = route.request
@@ -92,6 +97,11 @@ class FakeBM3:
             self.trees["m1"], self.settings["m1"] = converted(self.trees[q["id"]]), settings()
         elif path == "/map/rename":
             next(m for m in self.maps if m["id"] == q["id"])["name"] = q["name"]
+        elif path in (f"/logconfig/{VIN}", f"/logconfigall/{VIN}"):
+            return 200, {"channels": [c for c in self.channels if "all" in path or c["selected"]]}
+        elif path == "/updatelogchannels":
+            sent = {c["pid"]: c for c in q["channels"]}
+            self.channels = [sent.get(c["pid"], c) for c in self.channels]
         elif path == "/tunerconfig":
             return 200, {"id": "me"}
         elif path == "/map/saveconfig":

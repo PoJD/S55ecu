@@ -4,6 +4,7 @@ login   read a sign-in link from standard input and open a session
 status  show whether the session is alive and what the gate refused
 pull    save one map's tables and settings as JSON outside the repository
 plan    show exactly what a config would change, with a plan ID
+channels  show which log channels a list in logging/ selects, and save them if approved
 apply   make one approved plan's changes, then read everything back
 logout  end the session
 """
@@ -13,6 +14,7 @@ import os
 from pathlib import Path
 import sys
 
+import bm3_channels
 import bm3_plan as planner
 import bm3_session as session
 
@@ -97,6 +99,34 @@ def change(config, plan, now):
             + planner.verify_settings(now["settings"], settings(target["id"]), plan))
 
 
+def log_channels():
+    """All channels BM3 offers for the car, marked with what the account logs today."""
+    vins = {m["vin"] for m in maps() if m.get("vin")}
+    if len(vins) != 1:
+        raise session.SessionError("Expected exactly one car in the account.")
+    vin = vins.pop()
+    offered = (read("GET", f"/logconfigall/{vin}") or {}).get("channels") or []
+    used = {c["pid"]: c for c in (read("GET", f"/logconfig/{vin}") or {}).get("channels") or []}
+    known = {c["pid"] for c in offered}
+    now = [{**c, **{k: used.get(c["pid"], {}).get(k, False) for k in ("selected", "showInDash")}} for c in offered]
+    return now + [c for pid, c in used.items() if pid not in known]
+
+
+def channels(args):
+    wishes = bm3_channels.load_wishes(args.config.read_text(encoding="utf-8"))
+    plan = bm3_channels.plan_channels(wishes, log_channels())
+    print(bm3_channels.report(plan))
+    if not args.approve:
+        return 0
+    if args.approve != plan["plan_id"]:
+        raise session.SessionError("Not applied. The ID must match this plan.")
+    for payload in bm3_channels.payloads(plan):
+        write("/updatelogchannels", payload)
+    problems = bm3_channels.verify(plan, log_channels())
+    print("READBACK DOES NOT MATCH.\n  " + "\n  ".join(problems[:20]) if problems else "Saved and read back.")
+    return 1 if problems else 0
+
+
 def outside(path):
     path = path.resolve()
     if path == ROOT or ROOT in path.parents:
@@ -114,6 +144,8 @@ def run(args):
         ended = session.request({"op": "logout"})["data"]
         print("Signed out." if ended else "The browser closed, but BM3 still answered as signed in.")
         return 0 if ended else 1
+    elif args.command == "channels":
+        return channels(args)
     elif args.command == "pull":
         path = outside(args.out)
         found = [m for m in maps() if m["name"] == args.map]
@@ -152,6 +184,9 @@ def main(argv=None):
     pull = commands.add_parser("pull")
     pull.add_argument("map")
     pull.add_argument("--out", type=Path, required=True)
+    chosen = commands.add_parser("channels")
+    chosen.add_argument("config", type=Path)
+    chosen.add_argument("--approve", metavar="PLAN_ID")
     plan = commands.add_parser("plan")
     plan.add_argument("config", type=Path)
     plan.add_argument("--copy", type=Path, help="pulled CustomROM copy, for an offline preview")

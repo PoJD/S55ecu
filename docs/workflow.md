@@ -45,8 +45,10 @@ state before the save.
 
 ## Record a drive
 
-Before the first drive, add these RAM channels in the BM3 app. CustomROM offers them, and no
-log so far has them:
+The channel choice is stored in the account. `tools/bm3.py channels logging/road.toml` shows
+what would be selected, and saves it with `--approve PLAN_ID` after the owner's yes. Whether the
+phone app takes it over at once is untested. Its *Export* and *Import Channels* are the other way.
+The RAM channels matter most, and no log so far has them:
 
 - bootmod3 Map Slot, Torque at Clutch (Actual) and (Target), Torque Limit Active (Flag)
 - Ignition Timing Corr. Cyl. 1 to 6, next to the usual six ignition angles
