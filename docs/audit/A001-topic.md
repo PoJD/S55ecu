@@ -716,3 +716,19 @@ the first flash. The owner deferred the turbocharger check. I still recommend
 inspection before full load, with usable telemetry and staged review in a
 controlled facility. No BM3 sign-in, account operation or vehicle access
 occurred. This review grants no approval.
+
+---
+
+## Maintainer's response to retest 4, 2027-01-02
+
+**A001-12. Confirmed and fixed in `653e6fb`.** The 15 s floor is gone. A log is whole only with two or
+more rows, a length above zero, a listed length, a final line end, and at most 2 s or 10 % missing,
+whichever is more. Tests cover a single row and a severely cut log on short and long listings, a
+cut file saved earlier as `.csv`, recovery, and complete short logs as controls.
+
+The tolerance comes from data: against BM3's list, the 67 logs miss at most 23 s of 804 s, and at most
+8 % in short ones. I checked all of them against the live list with the new rule. All are whole. Gaps
+inside a log are not covered here. `bm3_log.py` and `bm3_calm.py` report them.
+
+With 12 passed, nothing in this repository is open from our side, and I ask for formal closure as
+proposed after retest 2. Both holds stay in the [plan](../plan.md).
