@@ -222,7 +222,15 @@ class EndToEndTest(unittest.TestCase):
         self.bm3.csv = self.bm3.csv[:-1]
         code, text = self.run_cli("logs", "--out", out)
         self.assertEqual(code, 1)
-        self.assertIn("INCOMPLETE?", text)
+        self.assertIn("INCOMPLETE", text)
+        self.assertEqual((len(list(out.glob("*.csv"))), len(list(out.glob("*.short")))), (1, 1))
+        self.assertEqual(self.run_cli("logs", "--out", out)[0], 1)  # Asked for again, still flagged.
+        self.bm3.csv += "\n"
+        next(out.glob("*.csv")).write_text("Time,Gear[]\n0,1")  # A short file saved as a good one before.
+        code, text = self.run_cli("logs", "--out", out)
+        self.assertEqual((code, len(list(out.glob("*.short")))), (0, 0), text)
+        self.assertEqual([f.read_text() for f in out.iterdir()], [self.bm3.csv] * 2)
+        self.assertEqual(self.run_cli("logs", "--out", out), (0, "0 new logs.\n"))
         self.assertEqual(self.run_cli("logs", "--out", ROOT / "logs")[0], 2)
         self.assertEqual(self.writes(), [])
 

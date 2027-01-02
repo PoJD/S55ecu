@@ -141,33 +141,45 @@ def channels(args):
     return 1 if problems else 0
 
 
+def covers(text, listed):
+    """Rows, seconds, and whether a datalog is as long as BM3 lists it, give or take 20 % or 15 s."""
+    times = [line.split(",")[0] for line in text.splitlines()[1:]]
+    seconds = float(times[-1]) - float(times[0]) if times else 0
+    return len(times), seconds, bool(times) and text.endswith("\n") and listed - seconds <= max(15, listed * 0.2)
+
+
 def logs(folder):
-    """Raw datalogs, one private file each. The name holds the time in UTC and a mark of BM3's own log ID."""
+    """Raw datalogs, one private file each. The name holds the time in UTC and a mark of BM3's own log ID.
+
+    A log that looks incomplete is kept as .short, is never published, and is asked for again each time.
+    """
     folder.mkdir(mode=0o700, parents=True, exist_ok=True)
-    answer, new, doubtful = read("GET", "/getlogs") or [], 0, 0
+    answer, new, short = read("GET", "/getlogs") or [], 0, 0
     for entry in answer if isinstance(answer, list) else answer.get("logs") or []:
-        when = entry["createdDate"]
+        when, listed = entry["createdDate"][:19], float(entry.get("duration") or 0)
         mark = hashlib.sha256(entry["id"].encode()).hexdigest()[:8]
-        path = folder / f"log_{re.sub(r'[ :]', '', when[:19])}_{mark}.csv"
+        path = folder / f"log_{re.sub(r'[ :]', '', when)}_{mark}.csv"
         if path.exists():
-            continue
+            if covers(path.read_bytes().decode("utf-8"), listed)[2]:
+                path.chmod(0o600)
+                continue
+            path.replace(path.with_suffix(".short"))
         text = read("GET", f"/dlog?id={quote(entry['id'])}")
         if not isinstance(text, str) or not text.startswith("Time"):
             raise session.SessionError("A datalog did not arrive as CSV.")
+        rows, seconds, whole = covers(text, listed)
         part = path.with_suffix(".part")  # A download that breaks off leaves no log behind.
         part.unlink(missing_ok=True)
         with os.fdopen(os.open(part, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600), "w", encoding="utf-8", newline="") as stream:
             os.fchmod(stream.fileno(), 0o600)
             stream.write(text)
-        part.rename(path)
-        new += 1
-        times = [line.split(",")[0] for line in text.splitlines()[1:]]
-        long, listed = (float(times[-1]) - float(times[0]) if times else 0), float(entry.get("duration") or 0)
-        short = not times or not text.endswith("\n") or listed - long > max(15, listed * 0.2)
-        doubtful += short
-        print(f"{when[:19]} UTC: {len(times)} rows, {long:.0f} s, BM3 lists {listed:.0f} s" + ("  INCOMPLETE?" if short else ""))
-    print(f"{new} new logs.")
-    return 1 if doubtful else 0
+        part.replace(path if whole else path.with_suffix(".short"))
+        if whole:
+            path.with_suffix(".short").unlink(missing_ok=True)
+        new, short = new + whole, short + (not whole)
+        print(f"{when} UTC: {rows} rows, {seconds:.0f} s, BM3 lists {listed:.0f} s" + ("" if whole else "  INCOMPLETE, kept as .short"))
+    print(f"{new} new logs." + (f" {short} incomplete. Run again to retry." if short else ""))
+    return 1 if short else 0
 
 
 def outside(path):
