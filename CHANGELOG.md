@@ -28,8 +28,8 @@ None yet from this repository. The car runs the tuner's three-slot map.
 
 ## Account
 
-- Waits for the owner's yes: the two description lines about the switches and "of the tables"
-  are newer here than in BM3. No value changes.
+- 2027-01-02: Description of S55 Road v2 now names what is switched off. Plan b14c7047d3dd. No
+  value changed.
 - 2027-01-02: The owner deleted the maps he no longer needs. Left: Stock Tune, S55 Road v2 and
   the tuner's current three-slot map.
 - 2027-01-02: Log channels. Off: Boost Pressure (Deviation), Lambda, Load Target (Rel.),

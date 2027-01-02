@@ -437,4 +437,5 @@ Read live, read-only, after the last save, and compared with BM3's own clean con
   of slots 2 to 4. All 51 hold the planned values, and the definitions, axes and ROM are unchanged.
 - No table changed since the readback of the last save.
 
-The description (A001-2) is the only thing left. It waits for the owner's yes.
+The description (A001-2) now names all four switches in BM3 too. The owner approved that plan, and
+the readback found no other change. **Nothing is left on the maintainer's side. Ready for retest 2.**
