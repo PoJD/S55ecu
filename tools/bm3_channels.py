@@ -11,7 +11,7 @@ LIMITS = {"standard": 57, "ram": 83}
 
 
 def key(name):
-    return re.sub(r"[^a-z0-9]", "", re.sub(r"^\(RAM\)", "", name.strip()).casefold())
+    return re.sub(r"[^a-z0-9]", "", re.sub(r"^\((?:RAM|BM3)\)", "", name.strip()).casefold())
 
 
 def load_wishes(text):
@@ -42,6 +42,8 @@ def plan_channels(wishes, channels):
         chosen |= {c["pid"] for c in mine if c.get("required")}
         for name in wishes[group]:
             found = [c for c in mine if key(c["name"]) == key(name)]
+            for preferred in ("selected", "def"):  # BM3 lists some names twice.
+                found = [c for c in found if c.get(preferred)] or found if len(found) > 1 else found
             if len(found) != 1:
                 missing.append(name)
             elif found[0]["pid"] not in chosen:

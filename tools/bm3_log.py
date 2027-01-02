@@ -18,7 +18,7 @@ import sys
 CYLINDERS = range(1, 7)
 NAMES = {"time": "time", "accelpedal": "pedal", "enginespeed": "rpm", "gear": "gear",
          "loadactrel": "load", "map": "map", "mafhfm": "air", "iat": "iat",
-         "knockdetected": "knock", "bootmod3mapslot": "slot",
+         "knockdetected": "knock", "bootmod3mapslot": "slot", "mapslot": "slot",
          **{f"ignitiontiming{c}": f"angle{c}" for c in CYLINDERS},
          **{f"ignitiontimingcorrcyl{c}": f"corr{c}" for c in CYLINDERS}}
 NEEDED = {"time", "pedal", "rpm", "gear", *(f"angle{c}" for c in CYLINDERS)}
@@ -30,7 +30,7 @@ UNITS = {"map": TO_BAR, "air": {"kg/h": float, "lb/min": lambda v: v * 27.2155},
 
 def column(title):
     """Our name for a BM3 column, and how to convert its unit."""
-    match = re.fullmatch(r"(?:\(RAM\)\s*)?(.*?)\s*(?:\[(.*)\])?", title.strip(), re.DOTALL)
+    match = re.fullmatch(r"(?:\((?:RAM|BM3)\)\s*)?(.*?)\s*(?:\[(.*)\])?", title.strip(), re.DOTALL)
     name = NAMES.get(re.sub(r"[^a-z0-9]", "", match[1].casefold()))
     if name in UNITS:
         unit = (match[2] or "").casefold().strip("° ")

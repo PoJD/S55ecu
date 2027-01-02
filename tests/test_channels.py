@@ -21,6 +21,9 @@ class ChannelTest(unittest.TestCase):
         plan = c.plan_channels({"standard": ["Ch 3", "Ch 1", "Ch 2"], "ram": ["x"]}, offered)
         self.assertEqual(plan["on"], ["Ch 1", "Ch 3"])
         self.assertEqual((plan["too_big"], plan["missing"]), (["Ch 2"], ["x"]))
+        twins = [{"pid": "a", "name": "IAT", "bytes": 1}, {"pid": "b", "name": "IAT", "bytes": 1, "def": True},
+                 {"pid": "c", "name": "(BM3) Map Slot", "bytes": 1, "ram": True}]
+        self.assertEqual(c.plan_channels({"standard": ["IAT"], "ram": ["Map Slot"]}, twins)["select"], ["b", "c"])
         with self.assertRaises(PlanError):
             c.plan_channels({"standard": ["a"], "ram": ["b"]}, [])
 
