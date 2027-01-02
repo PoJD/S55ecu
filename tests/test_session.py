@@ -163,6 +163,7 @@ class EndToEndTest(unittest.TestCase):
         code, text = self.run_cli("channels", wishes, "--approve", text.split()[1])
         self.assertEqual(code, 0, text)
         self.assertEqual({c["pid"] for c in self.bm3.channels if c["selected"]}, {"1", "2", "4"})
+        self.assertEqual(self.writes(), ["/updatelogchannels"])
 
     def test_draft_and_bad_readback(self):
         self.run_cli("apply", self.config, "--approve", self.plan_id())

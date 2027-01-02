@@ -100,7 +100,7 @@ def change(config, plan, now):
 
 
 def log_channels():
-    """All channels BM3 offers for the car, marked with what the account logs today."""
+    """All channels BM3 offers for the car, marked with what the account logs, and the IDs in its own list."""
     vins = {m["vin"] for m in maps() if m.get("vin")}
     if len(vins) != 1:
         raise session.SessionError("Expected exactly one car in the account.")
@@ -109,20 +109,19 @@ def log_channels():
     used = {c["pid"]: c for c in (read("GET", f"/logconfig/{vin}") or {}).get("channels") or []}
     known = {c["pid"] for c in offered}
     now = [{**c, **{k: used.get(c["pid"], {}).get(k, False) for k in ("selected", "showInDash")}} for c in offered]
-    return now + [c for pid, c in used.items() if pid not in known]
+    return now + [c for pid, c in used.items() if pid not in known], set(used)
 
 
 def channels(args):
     wishes = bm3_channels.load_wishes(args.config.read_text(encoding="utf-8"))
-    plan = bm3_channels.plan_channels(wishes, log_channels())
+    plan = bm3_channels.plan_channels(wishes, *log_channels())
     print(bm3_channels.report(plan))
     if not args.approve:
         return 0
     if args.approve != plan["plan_id"]:
         raise session.SessionError("Not applied. The ID must match this plan.")
-    for payload in bm3_channels.payloads(plan):
-        write("/updatelogchannels", payload)
-    problems = bm3_channels.verify(plan, log_channels())
+    write("/updatelogchannels", plan["payload"])
+    problems = bm3_channels.verify(plan, log_channels()[0])
     print("READBACK DOES NOT MATCH.\n  " + "\n  ".join(problems[:20]) if problems else "Saved and read back.")
     return 1 if problems else 0
 

@@ -30,7 +30,7 @@ def kind(channel):
     return "ram" if channel.get("ram") else "standard"
 
 
-def plan_channels(wishes, channels):
+def plan_channels(wishes, channels, listed=()):
     """Select the wished channels that exist and fit. Everything else goes off."""
     need(channels, "BM3 offers no log channels for this car.")
     chosen, missing, too_big = set(), [], []
@@ -54,20 +54,19 @@ def plan_channels(wishes, channels):
                     too_big.append(name)
     on = sorted(c["name"] for c in channels if c["pid"] in chosen)
     off = sorted(c["name"] for c in channels if c.get("selected") and c["pid"] not in chosen)
-    plan = with_id({"action": "channels", "select": sorted(chosen), "channels": channels})
-    return {**plan, "on": on, "off": off, "missing": missing, "too_big": too_big}
+    plan = with_id({"action": "channels", "select": sorted(chosen), "payload": payload(channels, set(listed), chosen)})
+    return {**plan, "channels": channels, "on": on, "off": off, "missing": missing, "too_big": too_big}
 
 
-def payloads(plan):
-    """The web app saves default, RAM and other channels as three separate lists."""
-    chosen = set(plan["select"])
-    groups = {}
-    for channel in plan["channels"]:
-        group = "ram" if channel.get("ram") else "default" if channel.get("def") else "other"
-        on = channel["pid"] in chosen
-        shown = bool(on and channel.get("showInDash"))  # The owner's dashboard stays as it is.
-        groups.setdefault(group, []).append({**channel, "selected": on, "showInDash": shown})
-    return [{"channels": group} for group in groups.values()]
+def payload(channels, listed, chosen):
+    """The account's whole list in one save, as the web app sends it when its page closes.
+
+    Separate saves for default, RAM and other channels lost the RAM part on 2027-01-02.
+    The owner's dashboard stays as it is, except for channels that go off.
+    """
+    return {"channels": [
+        {**c, "selected": c["pid"] in chosen, "showInDash": bool(c["pid"] in chosen and c.get("showInDash"))}
+        for c in channels if c["pid"] in listed or c["pid"] in chosen]}
 
 
 def verify(plan, after):
