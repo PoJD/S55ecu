@@ -76,7 +76,7 @@ class PlanTest(unittest.TestCase):
         self.settings = fake.settings()
 
     def plan(self):
-        return p.plan_change(self.config, {"id": "m1", "name": "Test map"}, self.tree, self.stock, self.settings,
+        return p.plan_change(self.config, {"id": "m1", "vin": "car", "name": "Test map"}, self.tree, self.stock, self.settings,
                              p.changelog_note(CHANGELOG, "Test map"))
 
     def test_plan_contents(self):
@@ -91,8 +91,8 @@ class PlanTest(unittest.TestCase):
         self.assertEqual(plan["tables"]["MAPSWITCH_MODES"], [[2]])
         self.assertEqual(plan["tables"]["ANTILAG_MAPACTIVATION"], [[0] * 4])
         # Slot 2 gets slot 1's stock values on its own axis, not the CustomROM preset.
-        self.assertEqual(plan["tables"]["SPARK_MAP2"], [[5, 5.5, 7, 8]])
-        self.assertNotIn("SPARK_MAP3", plan["tables"])
+        self.assertEqual(plan["tables"]["KF_ZW_PF1_MAP2"], [[5, 5.5, 7, 8]])
+        self.assertNotIn("KF_ZW_PF1_MAP3", plan["tables"])
         self.assertEqual(plan["settings"], {"1": {"boostRedux1st": 10, "boostReduxEnabled": True,
                                                   "antiLagCustom": "false"}})
 
@@ -150,13 +150,28 @@ class PlanTest(unittest.TestCase):
         self.config["slot"][0]["torque"]["nm"] = [550, 444]
         with self.assertRaisesRegex(p.PlanError, "552.0 Nm"):
             self.plan()
+        self.setUp()  # The shared limit alone rounds up, while the gear limits hold 550.
+        self.config["slot"][0]["torque"]["nm"] = [550, 444]
+        for side in (self.stock, self.tree):
+            side["tables"]["KL_MDKMX_ATL_HS"].update(min=0, factor=4, rows=[[548, 548, 548, 400]])
+        with self.assertRaisesRegex(p.PlanError, "KL_MDKMX_ATL_HS: rounding gives 552.0 Nm"):
+            self.plan()
+
+    def test_compare_counts_and_names_without_values(self):
+        other = copy.deepcopy(self.tree)
+        self.tree["related"], other["related"] = {"A": "1", "B": "1"}, {"A": "1", "B": "2", "C": "1"}
+        other["tables"]["SHARED"]["rows"][0][0] = 77
+        text = p.compare(self.tree, other)
+        self.assertIn("1 differ, 0 only in the first, 0 only in the second", text[1])
+        self.assertEqual(text[2:], ["  differs: SHARED", "Other tables: 2 compared, 1 differ, 0 only in the first, "
+                                    "1 only in the second", "  differs: B"])
 
     def test_resampling_is_reported(self):
-        self.stock["tables"]["SPARK"]["rows"] = [[0, 10, 0, 0]]
-        tables = {**self.tree["tables"], "SPARK_MAP2": {**self.tree["tables"]["SPARK_MAP2"], "rows": [[0, 5, 0, 0]]}}
+        self.stock["tables"]["KF_ZW_PF1"]["rows"] = [[0, 10, 0, 0]]
+        tables = {**self.tree["tables"], "KF_ZW_PF1_MAP2": {**self.tree["tables"]["KF_ZW_PF1_MAP2"], "rows": [[0, 5, 0, 0]]}}
         for slot in "34":
-            del tables[f"SPARK_MAP{slot}"]
-        self.assertEqual(p.resampled(tables, self.stock), ["SPARK_MAP2 (SPARK_MAP2): -6.67 Nm at 3000 / 0"])
+            del tables[f"KF_ZW_PF1_MAP{slot}"]
+        self.assertEqual(p.resampled(tables, self.stock), ["KF_ZW_PF1_MAP2 (KF_ZW_PF1_MAP2): -6.67 Nm at 3000 / 0"])
         self.assertEqual(p.resampled(self.stock["tables"], self.stock), [])
 
     def test_monitors_for_removed_hardware_go_off(self):
@@ -177,25 +192,30 @@ class PlanTest(unittest.TestCase):
             with self.subTest(message), self.assertRaisesRegex(p.PlanError, message):
                 self.plan()
         broken(lambda t: t.pop("SHARED"), "Missing: SHARED")
-        broken(lambda t: t.pop("SPARK_MAP3"), "Missing: SPARK_MAP3")
+        broken(lambda t: t.pop("KF_ZW_PF1_MAP3"), "Missing: KF_ZW_PF1_MAP3")
         broken(lambda t: t["KL_MDKMX_ATL_HS"]["h"].__setitem__(-1, 7500), "differ: KL_MDKMX_ATL_HS")
+        broken(lambda t: [t.pop(f"KF_ZW_PF1_MAP{n}") for n in "234"], "Missing: KF_ZW_PF1_MAP2")
+        broken(lambda t: t["KF_ZW_PF1_MAP2"].update(factor=0.2), "another scale: KF_ZW_PF1_MAP2")
+        broken(lambda t: t["SHARED"].update(units="kg"), "differ: SHARED")
         broken(lambda t: t["SHARED"].update(factor=0.2), "differ: SHARED")
         broken(lambda t: t["KF_MDKMAX_GANG_MOD1_MAP2"]["v"].__setitem__(-1, 3), "does not rise: KF_MDKMAX_GANG_MOD1_MAP2")
 
     def test_id_follows_all_content_and_the_destination(self):
         def other(**target):
-            return p.plan_change(self.config, {"id": "m1", "name": "Test map", **target}, self.tree, self.stock, self.settings,
+            return p.plan_change(self.config, {"id": "m1", "vin": "car", "name": "Test map", **target}, self.tree, self.stock, self.settings,
                                  p.changelog_note(CHANGELOG, "Test map"))["plan_id"]
         ids = {self.plan()["plan_id"]}
         self.assertNotIn(other(id="m2"), ids)
         self.assertNotIn(other(vin="other"), ids)
+        with self.assertRaisesRegex(p.PlanError, "which car"):
+            other(vin=None)
         for key in ("saveId", "romVersion"):
             kept, self.tree[key] = self.tree[key], "c2"
             self.assertNotIn(self.plan()["plan_id"], ids)
             self.tree[key] = kept
         self.tree["tables"]["SHARED"]["rows"][0] = [1.0, 2.0, 3.0, 4.0]
         self.assertEqual({self.plan()["plan_id"]}, ids)
-        self.tree["tables"]["SPARK_MAP4"]["rows"][0][0] = 8  # Not in the plan, still covered.
+        self.tree["tables"]["KF_ZW_PF1_MAP4"]["rows"][0][0] = 8  # Not in the plan, still covered.
         ids.add(self.plan()["plan_id"])
         self.settings["mapConfig"]["vmaxOff"] = "false"
         ids.add(self.plan()["plan_id"])
@@ -209,11 +229,11 @@ class PlanTest(unittest.TestCase):
             after["tables"][name]["rows"] = rows
         self.assertEqual(p.verify(self.tree, after, plan), [])
         after["tables"]["SHARED"]["rows"][0][0] += 1
-        after["tables"]["SPARK"]["h"] = [1, 2, 3, 4]
+        after["tables"]["KF_ZW_PF1"]["h"] = [1, 2, 3, 4]
         after["tables"]["MAPSWITCH_MODES"]["rows"] = [[1]]
         self.assertEqual(len(p.verify(self.tree, after, plan)), 3)
         self.tree["related"], after["related"] = {"HIDDEN": "1"}, {"HIDDEN": "2"}
-        after["tables"]["SPARK"]["units"] = "kg"
+        after["tables"]["KF_ZW_PF1"]["units"] = "kg"
         after["romVersion"] = "y"
         self.assertEqual(len(p.verify(self.tree, after, plan)), 6)
 

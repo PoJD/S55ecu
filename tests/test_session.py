@@ -179,7 +179,7 @@ class EndToEndTest(unittest.TestCase):
         code, text = self.run_cli("apply", self.config, "--approve", change)
         self.assertEqual(code, 0, text)
         self.assertEqual(self.writes()[2:], ["/map/v2/saveall", "/map/saveconfig"])
-        self.assertEqual(self.bm3.trees["m1"]["tables"]["SPARK_MAP2"]["rows"], [[5, 5.5, 7, 8]])
+        self.assertEqual(self.bm3.trees["m1"]["tables"]["KF_ZW_PF1_MAP2"]["rows"], [[5, 5.5, 7, 8]])
         self.assertEqual(self.bm3.settings["m1"]["mapConfig"]["vmaxOff"], "true")  # Untouched.
         self.assertIn("No changes", self.run_cli("plan", self.config)[1])
 
@@ -231,6 +231,19 @@ class EndToEndTest(unittest.TestCase):
         self.assertEqual(code, 1)
         self.assertIn("Do not flash", text)
         self.assertIn("SHARED: changed without being planned", text)
+
+    def test_a_strange_conversion_or_an_unmarked_map_is_left_alone(self):
+        create = self.plan_id()
+        for odd in ({"tunerId": "someone"}, {"vin": "ANOTHER"}, {"vin": None}):
+            self.bm3.odd = odd
+            with self.subTest(odd=odd):
+                self.assertEqual(self.run_cli("apply", self.config, "--approve", create)[0], 2)
+                self.assertNotIn("/map/rename", self.writes())
+            self.bm3.maps = [m for m in self.bm3.maps if m["id"] != "m1"]
+        self.bm3.odd = {}
+        self.assertEqual(self.run_cli("apply", self.config, "--approve", create)[0], 0)
+        del self.bm3.maps[-1]["vin"]
+        self.assertEqual(self.run_cli("plan", self.config)[0], 2)
 
     def test_an_edit_elsewhere_or_half_a_write_is_reported(self):
         self.run_cli("apply", self.config, "--approve", self.plan_id())

@@ -25,6 +25,13 @@ ANTILAG = "ANTILAG_MAPACTIVATION"
 # limit differs (its values do not), and six tables have no editable twin. Nothing else may.
 CONVERSION_AXES = {"KWBNMXALU"}
 CONVERSION_MISSING = {"KF_FPLDMAX2", "KF_FPLDMAX3", "KF_FPLDMAX4", "KL_MDKMX_ATL_1", "KL_MDKMX_ATL_2", "SOUNDTUNING1"}
+# The tables every slot has of its own, CustomROM 1.2, read 2027-01-01 from the converted map.
+SWITCHABLE = {
+    "FKKVS", *(f"KFKE{c}" for c in range(6)), "KFRKRMX1N", "KFRKRMX2N", "KF_ATL_PVERD", "KF_DZWMIN_SPORT_SOT",
+    "KF_FDZWT_PF1", "KF_FPLDMAX_NKW", "KF_FRKKORRF_1", "KF_LABAS_1", "KF_LABAS_2", "KF_LAMIN_H", *GEAR_LIMITS,
+    "KF_RFMAXATL_KR", "KF_ZWMIN_WSOT", "KF_ZW_PF1", "KL_RF_MAX", "KL_RF_MAX_UESP", "KL_TD_SOUND_MX_SPORT",
+    POWER_SCALE, "K_NKW_SOUND_MX", "K_PLD_SOLL_MAX"}
+UNIT_NAMES = {"Upm": "RPM", "Grad C": "Deg C"}  # Converted maps use German units and lose the degree sign.
 EDITED = (*GEAR_LIMITS, ENGINE_LIMIT, *PEDAL_TABLES, *TORQUE_SCALES, POWER_SCALE)
 META = ("ext", "name", "units", "min", "max", "factor")
 # 550 Nm is BMW's own peak for this car and for the M2 CS, so the torque monitoring
@@ -127,6 +134,19 @@ def same(table, left, right):
         for a, b in zip(left, right))
 
 
+def stored_limit(table, value, before=0):
+    """A torque limit as the table will hold it. Rounding may not lift it over 550 Nm or over stock."""
+    value = quantize(table, value)
+    need(value <= max(MAX_NM, before) + 1e-6, f"{table['name']}: rounding gives {value:.1f} Nm, above the project's limit.")
+    return value
+
+
+def scale(table):
+    """What a cell's number means."""
+    unit = re.sub(r"[^ -~]", "", table["units"]).strip()
+    return [UNIT_NAMES.get(unit, unit), table["min"], table["max"], table["factor"]]
+
+
 def find(tables, name):
     need(name in tables, f"Table {name} is missing from this map.")
     return tables[name]
@@ -194,7 +214,7 @@ def gear_rows(table, rows, curve):
     rows = [list(row) for row in rows]
     for gear in GEARS:
         need(gear in table["v"], f"{table['name']}: gear {gear} is not on the axis.")
-        rows[table["v"].index(gear)] = [quantize(table, torque(curve, gear, rpm)) for rpm in table["h"]]
+        rows[table["v"].index(gear)] = [stored_limit(table, torque(curve, gear, rpm)) for rpm in table["h"]]
     return rows
 
 
@@ -202,7 +222,7 @@ def engine_rows(config, stock):
     """Open the shared 6MT limit only as far as the slots' own curves need."""
     limit = find(stock["tables"], ENGINE_LIMIT)
     curves = [slot["torque"] for slot in config["slot"] if "torque" in slot]
-    return [[quantize(limit, max([old, *(torque(c, g, rpm) for c in curves for g in GEARS)]))
+    return [[stored_limit(limit, max([old, *(torque(c, g, rpm) for c in curves for g in GEARS)]), old)
              for rpm, old in zip(limit["h"], limit["rows"][0])]]
 
 
@@ -230,14 +250,17 @@ def check_base(tree, stock):
     for name, old in stock["tables"].items():
         if name in tables:
             new = tables[name]
-            if [old[k] for k in ("min", "max", "factor")] != [new[k] for k in ("min", "max", "factor")] \
+            if scale(old) != scale(new) \
                     or ((old["h"], old["v"]) != (new["h"], new["v"]) and name not in CONVERSION_AXES) \
                     or (name not in EDITED and not same(old, old["rows"], new["rows"])):
                 drift.append(name)
     need(not drift, "Not a clean copy of stock. These tables differ: " + ", ".join(sorted(drift)[:8]))
-    switchable = {name[:-5] for name in tables if re.search(r"_MAP[234]$", name)}
+    switchable = SWITCHABLE | {name[:-5] for name in tables if re.search(r"_MAP[234]$", name)}
     missing = [f"{name}_MAP{slot}" for name in switchable for slot in (2, 3, 4) if f"{name}_MAP{slot}" not in tables]
     need(not missing, "A slot is incomplete. Missing: " + ", ".join(sorted(missing)[:8]))
+    drift = [f"{name}_MAP{slot}" for name in switchable for slot in (2, 3, 4)
+             if scale(tables[f"{name}_MAP{slot}"]) != scale(find(tables, name))]
+    need(not drift, "A slot's table has another scale: " + ", ".join(sorted(drift)[:8]))
     uneven = [name for name in tables for base in [re.sub(r"_MAP[234]$", "", name)]
               if (base in switchable or base in EDITED) and not (rising(tables[name]["h"]) and rising(tables[name]["v"]))]
     need(not uneven, "An axis does not rise: " + ", ".join(sorted(uneven)[:8]))
@@ -346,7 +369,10 @@ def find_map(maps, name, own_profile=None):
     need(len(found) <= 1, "More than one map has this name.")
     if not found:
         return None
-    target = found[0]
+    return check_own(found[0], own_profile)
+
+
+def check_own(target, own_profile=None):
     need(target.get("customRom") and not target.get("stock"), "The named map is not a CustomROM copy.")
     need(not (target.get("mapRequestId") or target.get("tunerId") not in (None, "", own_profile) or target.get("exportBlocked")
               or target.get("locked")), "The named map belongs to a tuner or is protected.")
@@ -367,8 +393,9 @@ def one_car(maps):
 
 
 def plan_create(config, maps, note):
-    stock = find_stock(maps)
-    return with_id({"action": "create", "config": config["name"], "car": one_car(maps), "map": stock["id"],
+    stock, car = find_stock(maps), one_car(maps)
+    need(stock.get("vin") == car, "The stock map does not belong to the account's car.")
+    return with_id({"action": "create", "config": config["name"], "car": car, "map": stock["id"],
                     "revision": stock.get("saveId"), "maps": sorted(m["id"] for m in maps), "writes": [
                         ["/map/crom", {"id": stock["id"]}],
                         ["/map/rename", {"id": None, "name": config["name"], "desc": note["desc"],
@@ -395,13 +422,14 @@ def note_differs(note, target):
 
 def plan_change(config, target, tree, stock, settings, note):
     tables, changes = tree["tables"], {}
+    need(target.get("vin"), "BM3 does not say which car this map is for.")
     for name, rows in sorted(target_tables(config, tree, stock).items()):
         if not same(tables[name], rows, tables[name]["rows"]):
             changes[name] = rows
     described = note if changes or note_differs(note, target) else None
     changed = target_settings(config, settings)
     # The ID covers the car, this very map and revision, all content before, and each request.
-    return with_id({"action": "change", "config": config["name"], "car": target.get("vin"), "map": target["id"],
+    return with_id({"action": "change", "config": config["name"], "car": target["vin"], "map": target["id"],
                     "revision": tree["saveId"], "rom": tree["romVersion"], "tables": changes, "settings": changed,
                     "start": digest([tables, tree.get("related"), settings]), "note": described,
                     "writes": change_writes(target, tables, changes, settings, changed, described)})
@@ -448,6 +476,21 @@ def verify(before, after, plan):
             problems.append(f"{name}: " + ("does not match the plan" if name in plan["tables"]
                                            else "changed without being planned"))
     return problems
+
+
+def compare(left, right):
+    """Two pulled maps, as counts and names only. Covers what BM3 lists but lets nobody edit."""
+    lines = []
+    for kind, differs in (("tables", lambda a, b: [scale(a), a["h"], a["v"]] != [scale(b), b["h"], b["v"]]
+                                                  or not same(a, a["rows"], b["rows"])),
+                          ("related", lambda a, b: a != b)):
+        a, b = (side.get(kind) or {} for side in (left, right))
+        both = sorted(a.keys() & b.keys())
+        different = [name for name in both if differs(a[name], b[name])]
+        lines.append(f"{'Editable' if kind == 'tables' else 'Other'} tables: {len(both)} compared, {len(different)} differ, "
+                     f"{len(a.keys() - b.keys())} only in the first, {len(b.keys() - a.keys())} only in the second")
+        lines += [f"  differs: {name}" for name in different]
+    return [f"ROM {left['romVersion']} and {right['romVersion']}", *lines]
 
 
 def verify_settings(before, after, plan):

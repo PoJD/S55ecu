@@ -3,6 +3,7 @@
 login   read a sign-in link from standard input and open a session
 status  show whether the session is alive and what the gate refused
 pull    save one map's tables and settings as JSON outside the repository
+compare  count the differences between two pulled maps, without showing values
 plan    show exactly what a config would change, with a plan ID
 channels  show which log channels a list in logging/ selects, and save them if approved
 apply   make one approved plan's changes, then read everything back
@@ -55,6 +56,10 @@ def settings(map_id):
     return {key: data.get(key) for key in ("mapConfig", "multiMapConfigs")}
 
 
+def own_profile():
+    return (read("GET", "/tunerconfig") or {}).get("id")
+
+
 def note_for(config):
     return planner.changelog_note(CHANGELOG.read_text(encoding="utf-8"), config["name"])
 
@@ -63,10 +68,11 @@ def build(config):
     """Plan against the account as it is now. Returns the plan and what it was based on."""
     everything, note = maps(), note_for(config)
     car = planner.one_car(everything)
-    target = planner.find_map(everything, config["name"], (read("GET", "/tunerconfig") or {}).get("id"))
+    target = planner.find_map(everything, config["name"], own_profile())
     if target is None:
         return planner.plan_create(config, everything, note), None
-    planner.need(target.get("vin") in (None, car), "The map belongs to another car.")
+    planner.need(target.get("vin") == car and planner.find_stock(everything).get("vin") == car,
+                 "The map or the stock map is not marked as this car's.")
     now = {"map": target, "tree": tree(target["id"]), "settings": settings(target["id"])}
     now["stock"] = tree(planner.find_stock(everything)["id"])
     return planner.plan_change(config, target, now["tree"], now["stock"], now["settings"], note), now
@@ -75,9 +81,9 @@ def build(config):
 def create(config, plan):
     write(*plan["writes"][0])
     added = [m for m in maps() if m["id"] not in plan["maps"]]
-    if len(added) != 1 or not added[0].get("customRom") or added[0].get("stock") \
-            or any(added[0].get(k) for k in ("mapRequestId", "exportBlocked", "locked")):
-        raise session.SessionError("The conversion did not produce one new CustomROM map. Look in the app.")
+    if len(added) != 1 or added[0].get("vin") != plan["car"]:
+        raise session.SessionError("The conversion did not produce one new map for this car. Look in the app.")
+    planner.check_own(added[0], own_profile())
     path, data = plan["writes"][1]
     write(path, {**data, "id": added[0]["id"]})
     if planner.find_map(maps(), config["name"]) is None:
@@ -150,6 +156,8 @@ def run(args):
         return 0 if ended else 1
     elif args.command == "channels":
         return channels(args)
+    elif args.command == "compare":
+        print("\n".join(planner.compare(*(json.loads(path.read_text()) for path in args.files))))
     elif args.command == "pull":
         path = outside(args.out)
         found = [m for m in maps() if m["name"] == args.map]
@@ -166,7 +174,7 @@ def run(args):
         if args.command == "plan" and args.copy:
             copy, stock = (json.loads(p.read_text()) for p in (args.copy, args.stock))
             now = {"tree": copy, "stock": stock, "settings": copy["settings"]}
-            plan = planner.plan_change(config, {"id": "offline", "name": config["name"]}, copy, stock, copy["settings"], note_for(config))
+            plan = planner.plan_change(config, {"id": "offline", "vin": "offline", "name": config["name"]}, copy, stock, copy["settings"], note_for(config))
             print("Offline preview of the values. Its ID approves nothing. The live plan has its own.")
         else:
             plan, now = build(config)
@@ -196,6 +204,8 @@ def main(argv=None):
     pull = commands.add_parser("pull")
     pull.add_argument("map")
     pull.add_argument("--out", type=Path, required=True)
+    compared = commands.add_parser("compare")
+    compared.add_argument("files", type=Path, nargs=2)
     chosen = commands.add_parser("channels")
     chosen.add_argument("config", type=Path)
     chosen.add_argument("--approve", metavar="PLAN_ID")

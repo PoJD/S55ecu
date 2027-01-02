@@ -64,6 +64,19 @@ def read(stream):
     return rows, skipped
 
 
+def timing(rows, limit=0.15):
+    """Typical step, and every longer one. Short events in a gap are lost, in calm driving as well."""
+    steps = [(b["time"] - a["time"], a["time"]) for a, b in zip(rows, rows[1:])]
+    if not steps:
+        return "  Timing: too few rows"
+    gaps = [step for step in steps if not 0 < step[0] <= limit]
+    text = f"  Timing: {median(s[0] for s in steps):.3f} s a row"
+    if gaps:
+        worst = max(gaps, key=lambda g: abs(g[0]))
+        text += f", {len(gaps)} gaps, worst {worst[0]:.2f} s at {worst[1]:.1f} s"
+    return text
+
+
 def find_pulls(rows, pedal=90, seconds=1.5, gain=500):
     """Stretches in one gear and one map slot at full pedal that last and gain engine speed."""
     found, current = [], []
@@ -168,6 +181,7 @@ def main(argv=None):
         everything += pulls
         print(f"Log {number}: {len(rows)} rows, {skipped} skipped, {len(pulls)} pulls"
               + ("" if pulls else ". Nothing here says anything about full load"))
+        print(timing(rows))
         if missing := [name for name in WANTED if rows and name not in rows[0]]:
             print("  Not logged: " + ", ".join(missing))
         for pull in pulls:

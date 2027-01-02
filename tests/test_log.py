@@ -67,6 +67,11 @@ class LogTest(unittest.TestCase):
         self.assertIn("0 pulls. Nothing here says anything about full load", output.getvalue())
         self.assertIn("Not logged: slot, knock, corr1", output.getvalue())
 
+    def test_gaps_are_found_in_the_whole_log(self):
+        rows = log.read(io.StringIO(pull(pedal=40)))[0]
+        self.assertEqual(log.timing(rows), "  Timing: 0.050 s a row")
+        self.assertIn("1 gaps, worst 1.05 s at 1.0 s", log.timing(rows[:21] + rows[41:]))
+
     def test_bad_rows_and_headers(self):
         self.assertEqual(log.read(io.StringIO(pull() + "1,2\n,,\n"))[1], 2)
         with self.assertRaisesRegex(ValueError, "angle6"):
