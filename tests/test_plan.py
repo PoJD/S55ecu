@@ -95,9 +95,11 @@ class PlanTest(unittest.TestCase):
         with self.assertRaisesRegex(p.PlanError, "Not a clean copy"):
             self.plan()
 
-    def test_id_follows_revision_values_and_settings(self):
+    def test_id_follows_all_content_and_not_bm3_ids(self):
         ids = {self.plan()["plan_id"]}
         self.tree["saveId"] = "c2"
+        self.assertEqual({self.plan()["plan_id"]}, ids)
+        self.tree["tables"]["SPARK_MAP4"]["rows"][0][0] = 8  # Not in the plan, still covered.
         ids.add(self.plan()["plan_id"])
         self.settings["mapConfig"]["vmaxOff"] = "false"
         ids.add(self.plan()["plan_id"])

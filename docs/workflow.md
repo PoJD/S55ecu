@@ -14,8 +14,9 @@ The owner needs the phone and the chat. Everything else runs in the cloud sessio
 5. Paste the link into the chat. The 8-digit code is not needed.
 
 Claude passes the link to `tools/bm3.py login` on standard input. The session lives in
-the memory of one background browser. It ends with `logout` or after 45 idle minutes,
-and nothing is saved.
+the memory of one background browser. It ends with `logout`, after 45 idle minutes,
+or **when the cloud container pauses between two messages**, as on 2027-01-02. Nothing is
+saved. So both plans are shown and approved first, and one link then covers all the work.
 
 If the link is refused, request a new one. Do not send a password.
 
@@ -27,8 +28,10 @@ If the link is refused, request a new one. Do not send a password.
    offers to create it: BM3 converts the stock map to a CustomROM copy, which is then
    renamed. The owner approves this plan ID.
 3. **Second approval.** `plan` now lists every table and setting that would change.
-   The owner approves this plan ID. If the map or the config changed in between, the
-   ID no longer matches and nothing happens.
+   The owner approves this plan ID. The ID covers every new value and the whole content
+   of the map before the change, so it can come from an offline preview. If anything in
+   the live map, its settings or the config differs, the ID does not match and nothing
+   is written.
 4. **Readback.** `apply` reads the whole map again. Planned tables must match, and all
    others must be unchanged.
 5. **Flash.** The owner checks the map's settings in the app and flashes, offline.

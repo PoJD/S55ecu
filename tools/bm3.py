@@ -128,7 +128,7 @@ def run(args):
         if args.command == "plan" and args.copy:
             copy, stock = (json.loads(p.read_text()) for p in (args.copy, args.stock))
             plan, now = planner.plan_change(config, {"id": "offline"}, copy, stock, copy["settings"]), {"tree": copy}
-            print("Offline preview. Its ID cannot be approved.")
+            print("Offline preview. The ID holds only if the live copy and its settings are identical.")
         else:
             plan, now = build(config)
         print(planner.report(plan, now and now["tree"]))

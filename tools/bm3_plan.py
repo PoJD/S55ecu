@@ -265,10 +265,12 @@ def plan_change(config, target, tree, stock, settings):
     for name, rows in sorted(target_tables(config, tree, stock).items()):
         if not same(tables[name], rows, tables[name]["rows"]):
             changes[name] = rows
-    return with_id({"action": "change", "config": config["name"], "map": target["id"],
-                    "revision": tree["saveId"], "tables": changes,
+    plan = with_id({"action": "change", "config": config["name"], "tables": changes,
                     "settings": target_settings(config, settings),
-                    "settings_base": digest(settings)})
+                    "start": digest([tables, settings])})
+    # Outside the ID. It binds to all content before and after the change, not to BM3's
+    # names for them, so the owner can approve the change before the copy exists.
+    return {**plan, "map": target["id"], "revision": tree["saveId"]}
 
 
 def verify(before, after, plan):

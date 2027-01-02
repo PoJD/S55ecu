@@ -41,7 +41,8 @@ A slot without a curve has 550 Nm in every gear under the raised shared limit. I
 stock.
 
 It never moves an axis and never touches a map that is locked, export-blocked or tied to a
-tuner. The plan ID covers the map, its revision, its settings and every new value.
+tuner. The ID of a change covers every new value and the map's whole content and
+settings before it. Map and revision IDs are not part of it.
 
 Preview without an account, from pulled files:
 
