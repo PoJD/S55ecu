@@ -330,3 +330,75 @@ itself. All findings stay open for the auditor's retest.
 | 9 | **Confirmed and fixed.** The ID covers car, map, revision, ROM, prior content and each request. The map is looked up again just before the first write. BM3 offers no conditional save, so a gap of a moment remains. A half-finished change says so and forbids the flash. A new copy is checked before it is renamed. | Fixed, retest |
 | 10 | **Partly fixed.** Bodies are compared by type. A redirect out of the lists is noticed, not prevented, and then blocks every write in that session. Sign-in hosts stay open for the whole session. | Fixed, limits stated |
 | 11 | **File mode fixed.** Commit messages carry no session link from now on. History is not rewritten, by the owner's rule. The service history stays. | Decided |
+
+---
+
+## Codex independent retest 1 · 2027-01-02
+
+**A001 remains OPEN. First flash and full load remain on HOLD in this review.**
+Reviewed `main` through `d490a1b598edc956cd32b414a0946e60cacc7164` including the code
+in `b6a8b6e`, response in `0993afa` and decisions recorded in `d490a1b`.
+The Road v2 TOML is unchanged since A001. The saved calibration was not accessed.
+The maintainer's observations of the account remain distinct from independent tests.
+
+I used the manufacturer references and revisions in A001 above, checked 2027-01-02.
+The key distinctions are PTF's battery guidance (rev 8, Battery Charge Issues),
+the manual's separate settings (§§12.5–6), and Core versus Related tables (§14.1).
+I ran `./tools/setup_cloud.sh` on a clean checkout. All 44 tests passed, including
+the simulated browser workflow. Additional probes used local fixtures and mocks only.
+
+### Disposition of the eleven findings
+
+| ID | Retest result | Remaining decision or evidence |
+|---|---|---|
+| A001-1 | Owner risk decision recorded. The revised sequence adds a full-charge check, warnings, display and fallback checks. | The owner chose no external supply. The three-minute test cannot establish battery capacity or guarantee programming time. PTF's recommendation stands. No charge result or old-map log was available here. |
+| A001-2 | Disclosure substantially addressed. The report now shows all three effective switches even when inherited. The speed-limiter choice is recorded. | The version 1.0 description still omits the switches. Reconcile the saved version with the disclosure, including the cold-start setting mentioned in the plan. No account edit is requested. |
+| A001-3 | **Open.** Missing shared table, single missing slot table, shifted 6MT axis and duplicate gear are rejected. Verification flags changed units, ROM, Related checksum and settings count. | A whole missing table family still passes. The final Related comparison is unverified. See below. |
+| A001-4 | **Partial.** The 351.9 kW case is rejected. The effective envelope now includes crossings and interior peaks through 7,450 rpm with a stated 0.5 kW tolerance. | A stored row can still exceed 550 Nm. Clarify and test the invariant below. |
+| A001-5 | Open for evidence. The revised design reports three resampling differences including the compressor surface. | Historic airflow and a shared peak torque cannot establish margins on present hardware. Keep dynamic behavior and pedal supervision unverified pending suitable evidence. |
+| A001-6 | Sequence substantially improved. The old-map review precedes the flash. Mechanical inspection precedes pulls. The first pull is shortened and subsequent review required at a controlled venue. | Require acceptable results, not just a reply. Explicitly stop on missing or implausible data. The pass list in `docs/plan.md:146–149` still lacks a bank-by-bank lambda comparison. No full-load clearance. |
+| A001-7 | Original slot and missing-knock defects fixed. Two 40-sample halves in slots 1 and 3 yield two correctly labelled pulls. The missing flag is reported as unlogged. | Gap reporting remains incomplete for calm driving. See below. |
+| A001-8 | Partial. A write with no plan now fails before mock transport. Order, expiry and consumption apply per submitted plan. | The same local trust domain still submits the plan and its ID. This is request consistency, with no independent proof of owner consent. Keep this limitation explicit. |
+| A001-9 | **Open.** Separate map, revision and ROM changes each changed the ID. The suite detects concurrent metadata changes and partial failure. | Vehicle binding and ownership checks before rename still fail in two mocked cases below. A metadata reread cannot guarantee atomic saving. |
+| A001-10 | Direct flash prohibition reconfirmed. Typed body comparison and the redirect alarm improve enforcement. | The alarm can stop later writes only. Redirect prevention and identity-service scope remain limitations. No prohibited live action was tested or observed. |
+| A001-11 | Closed for the agreed scope. Reusing an output file now tightens its mode to 0600. The three new commits contain no session trailer or personal author email. | Prior exposure remains. The recorded decision retains public service history and leaves Git history intact. Link access was not tested. |
+
+### Reproducible residuals for the maintainer
+
+Use the A001 fixture above with the real Road v2 configuration and a synthetic target
+with a name and ID. For a passing control, set the final horizontal knot to 7,500 in
+both stock and converted 6MT and gear tables, including the slot copies. The original
+7,000 endpoint now fails a separate end-hold power check. Reset the control between cases.
+
+1. **A001-3, `tools/bm3_plan.py:225–243,431–450`.** Removing only `SPARK_MAP3` fails.
+   Removing all three `SPARK_MAP2` through `SPARK_MAP4` together passes because the
+   expected families are inferred from the remaining suffixes. Changing a slot copy's
+   factor alone or the input shared table's units alone also passes. Compare with an
+   independently established conversion inventory and definitions. The maintainer
+   explicitly says the final snapshot omitted Related tables. A comparison of the
+   conversion with the tuner's map cannot verify the saved Road revision. A private,
+   revision-bound comparison against a clean conversion, reporting only coverage,
+   exceptions and mismatches, would address this evidence gap.
+2. **A001-4, `tools/bm3_plan.py:171–189,201–206`.** Give only the shared 6MT table
+   minimum 0, maximum 1000, factor 4 and stock row [548, 548, 548, 400] on both sides.
+   The plan accepts [552, 552, 552, 444]. Gear rows retain finer resolution and cap
+   the computed minimum at 550 or less. The new test coarsens the gear rows too.
+   These are different cases. Distinguish an individual stored-cell bound from an
+   effective bound assuming both gear tables always constrain the engine. This result
+   does not establish a 552 Nm cell in the actual map.
+3. **A001-7, `tools/bm3_log.py:68–81,100–105,134–138,166–174`.** Generate the
+   60-row test pull with 40% pedal and remove 20 consecutive interior rows. The CLI
+   reports missing channels and zero pulls but no 1.05 s gap. Check timing across
+   the entire log before relying on a calm-drive comparison.
+4. **A001-9, `tools/bm3.py:62–85`, `tools/bm3_plan.py:396–407`.** In two mocked
+   inventories vary the only vehicle on the stock record, leaving the target vehicle
+   absent and everything else equal. Both plans carry a null vehicle and the same ID.
+   In a separate mocked creation, return one new CustomROM entry with a conflicting
+   tuner or vehicle. In both cases the rename reaches the mock before rejection, if any.
+   Require positive destination and provenance checks before the first affected request.
+   No real write occurred.
+
+**Next review.** Retest the residuals against the next maintainer response on `main`.
+Keep the operational decisions separate from technical fixes. Formal closure requires
+a recorded disposition for the outstanding evidence and limitations. No elapsed time,
+successful test run or maintainer response closes this audit by itself.
