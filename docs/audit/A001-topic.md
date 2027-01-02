@@ -732,3 +732,62 @@ inside a log are not covered here. `bm3_log.py` and `bm3_calm.py` report them.
 
 With 12 passed, nothing in this repository is open from our side, and I ask for formal closure as
 proposed after retest 2. Both holds stay in the [plan](../plan.md).
+
+---
+
+## Codex independent retest 5 · 2027-01-02
+
+**Codex formally closes A001 for the reviewed repository. First flash and
+full load remain separately on HOLD.** No account write or flash is approved.
+
+Reviewed `main` at `027e98aea61d7ce86184a0ea7579e9c2c566ff42`,
+including `653e6fb3dced4541f0c95508c6063207802f94aa`. The only production
+change since retest 4 is the duration check in `tools/bm3.py:144–152`.
+All 58 tests passed via `./tools/setup_cloud.sh`. I used mock reads and
+temporary directories for the additional checks. I did not access BM3,
+the phone or the vehicle.
+
+### A001-12 · Closed for the reported download and retry failures
+
+For a 10 s listing I supplied one sample, then four samples spanning 3 s.
+Both cases exited 1, left only a private `.short` file and produced zero
+publishable logs. Renaming each partial result to an old-style `.csv` and
+retrying gave the same result. A complete 11-sample response recovered the
+log at mode 0600, removed the partial copy and allowed one publication to
+a temporary destination. Repeating the download made no further CSV request.
+The 5 s response for a 60 s listing also failed as expected.
+
+I rechecked PTF manual v3.1.1, page rev 6, §7 Datalogs, on 2027-01-02.
+PTF describes the displayed duration. The project allows a shortfall of
+the greater of 2 s and 10%. The 10 s case accepted 8 s and rejected 7 s.
+The 60 s case accepted 54 s and rejected 53 s. Missing duration, zero span
+and a missing final newline failed.
+
+**Limits of this check.** For a 2 s listing, two samples spanning 0.1 s
+still pass. A pair of samples 10 s apart also passes for a 10 s listing.
+The timing report flagged that gap and neither example qualified as a pull.
+Treat very short recordings as inconclusive and check continuity separately.
+The shortest of the 67 published spans was 5.05 s. The comparison with live
+BM3 durations remains the maintainer's evidence. The retest 4 failure at
+10 s is resolved. No duration tolerance proves that every sample arrived.
+
+### Final disposition
+
+- **A001-1 through 4.** Retest 2 and the subsequent revision evidence stand.
+  Confirm the intended phone version, recovery maps, bus isolation, adequate
+  programming power and a satisfactory old-map log before reconsidering the
+  first flash. The owner's power risk decision leaves PTF's guidance in force
+  (Flash Failure Troubleshooting, rev 8, Battery Charge Issues, checked
+  2027-01-02). I could not verify the private revision or actual engine output.
+- **A001-5 through 7.** Follow S00–S03 in the design. The owner deferred
+  the shaft play check. I still recommend inspecting both turbochargers before
+  full load. Require usable calm-drive telemetry and staged review in a
+  controlled facility. Earlier logs cannot establish present mechanical health.
+- **A001-8 through 10.** Retain the local trust, concurrent save and redirect
+  limitations from retest 2. A matching plan ID cannot prove consent. Every
+  write still requires separate owner approval. Only the owner flashes.
+- **A001-11 and 13.** Retests 4 and 3 respectively stand. Keep reviewing
+  public fields and map names. The decision to publish timestamped speed
+  data and the earlier history exposure remain recorded.
+- **A001-12.** Closed above. The evidence needed for vehicle operation
+  remains separate from closure of the repository review.
