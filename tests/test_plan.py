@@ -9,9 +9,11 @@ import bm3_plan as p
 import fake_bm3 as fake
 
 CONFIG = '''name = "Test map"
+car = "f87-m2c-6mt"
 status = "approved"
 base = "stock"
 pedal = "sport"
+switched_off = ["catalyst monitor", "OPF monitor", "speed limiter"]
 [[slot]]
 role = "Road"
 reduction_pct = {gear1 = 10}
@@ -44,7 +46,7 @@ class ConfigTest(unittest.TestCase):
         self.assertTrue(files)
         for path in files:
             config = p.load_config(path.read_text(encoding="utf-8"))
-            p.changelog_note((ROOT / "CHANGELOG.md").read_text(encoding="utf-8"), config["name"])
+            p.map_note(config, (ROOT / "CHANGELOG.md").read_text(encoding="utf-8"))
 
     def test_changelog_note(self):
         note = p.changelog_note(CHANGELOG, "Test map")
@@ -62,6 +64,9 @@ class ConfigTest(unittest.TestCase):
                          ("nm = [300, 444]", "nm = [300, 551]"), ("gear2 = 0.5", "gear2 = 1.1"),
                          ("gear2 = 0.5", "gear7 = 1"),
                          ("gear1 = 10", "gear1 = 12"), ("gear1 = 10", "gear1 = 90"), ("gear1 = 10", "gear7 = 10"),
+                         ("f87-m2c-6mt", "no-such-car"), ("f87-m2c-6mt", "../x"), ('"OPF monitor"', '"airbag"'),
+                         ('base = "stock"', 'base = "stock"\nversion = "1.0"'),
+                         ('base = "stock"', 'base = "stock"\nversion = "x"\ndescription = "y"'),
                          ('base = "stock"', 'base = "other"'), ('"sport"', '"eco"'), ('"approved"', '"yes"'),
                          ('role = "Road"', 'role = "Road"\nboost = 3'), ('name = "Test map"', "")]:
             with self.subTest(new=new), self.assertRaises(p.PlanError):
@@ -148,10 +153,12 @@ class PlanTest(unittest.TestCase):
             for name in [n for n in side["tables"] if n.startswith("KF_MDKMAX")]:
                 side["tables"][name].update(min=0, factor=4, rows=[[548] * 4 for _ in fake.GEARS])
         self.config["slot"][0]["torque"]["nm"] = [550, 444]
+        self.config["car"]["stock_nm"] = 548
         with self.assertRaisesRegex(p.PlanError, "552.0 Nm"):
             self.plan()
         self.setUp()  # The shared limit alone rounds up, while the gear limits hold 550.
         self.config["slot"][0]["torque"]["nm"] = [550, 444]
+        self.config["car"]["stock_nm"] = 548
         for side in (self.stock, self.tree):
             side["tables"]["KL_MDKMX_ATL_HS"].update(min=0, factor=4, rows=[[548, 548, 548, 400]])
         with self.assertRaisesRegex(p.PlanError, "KL_MDKMX_ATL_HS: rounding gives 552.0 Nm"):
@@ -179,6 +186,14 @@ class PlanTest(unittest.TestCase):
         changed = self.plan()["settings"]["1"]
         self.assertEqual((changed["dpCelOff"], changed["opfOff"]), (True, True))
         self.assertNotIn("vmaxOff", changed)
+
+    def test_nothing_goes_off_unasked(self):
+        self.settings["mapConfig"].update(dpCelOff=False, opfOff=None, vmaxOff="true")
+        del self.config["switched_off"]
+        plan = self.plan()
+        self.assertFalse(set(plan["settings"]["1"]) & set(p.SWITCHES.values()))
+        text = p.report(plan, {"tree": self.tree, "settings": self.settings})
+        self.assertIn("Switched off after this: speed limiter (NOT asked for by the config, set in BM3)", text)
 
     def test_map_that_is_not_stock_based_is_refused(self):
         self.tree["tables"]["SHARED"]["rows"][0][2] += 1

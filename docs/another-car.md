@@ -1,0 +1,112 @@
+# Another car, such as a DCT
+
+The tools work only with cars that have a profile in [`cars/`](../cars). That is on purpose: a
+torque limit written to a table that your gearbox ignores looks fine and does nothing, or worse.
+This page shows how to check your car yourself, and what to send so that we can add it.
+
+Read [Trying these maps on your own car](own-car.md) first. All its warnings apply, and **you would be the first one**.
+
+## The M2 Competition with DCT
+
+The engine is the same. This is what we know from one manual car's stock map, and what we do not.
+
+| | |
+|---|---|
+| **Same** | In our stock map, *Maximum Torque Limit (DCT)* and *(6MT)* hold equal values. Both final drives are equal too. |
+| **Other table** | So the shared limit of a DCT should be `KL_MDKMX_ATL_DKG`. Not confirmed on a car. |
+| **Seventh gear** | The gear tables have rows for it, and a curve takes `gear7`. BM3's own Torque By Gear stops at 6th. |
+| **Other ratios** | Our shares for first to third suit the manual's ratios and one driver. Choose your own. |
+| **Open: gearbox limits** | *Mode Dependent Torque Limitation (DCT)* and the gearbox's own computer can limit torque as well. We do not know when. BM3's gearbox flash changes the DCT itself. Say if you have one. |
+| **Open: pedal** | The map has extra *Automatic* pedal tables for Sport Plus. With `pedal = "sport"` the tools change only the normal ones. If Sport Plus still feels different, that is why. |
+| **Open: shifts** | A DCT cuts torque at every shift. In a log that looks like ignition retard. Read pulls within one gear. |
+| **Open: launch control** | Nobody looked at it. Do not use it with these maps. |
+
+An M3, an M4, an M2 without OPF or another software version needs the same steps. Expect more differences.
+An engine other than S55 is out of scope.
+
+## 1. Draft a profile, offline
+
+Sign in and pull your stock map as in [step 3](own-car.md#3-sign-in-and-take-your-stock-map). `plan` refuses
+your car and names what differs. Then:
+
+```sh
+.venv/bin/python tools/bm3.py car ~/bm3/stock.json > cars/f87-m2c-dct.toml
+```
+
+This reads your file only. It writes names and limits, no table contents. Check every line:
+
+- `engine_type`, `transmission`, `chassis`, `stock_rom`: what BM3 says about your car. Leave them.
+- `gears`, `engine_limit`: from the gearbox. For anything but a manual the tool assumes 7 and the DCT table.
+- `stock_nm`: the highest value of that limit. **If it is not 550, stop and open an issue.** The 550 Nm and 350 kW
+  limits rest on the M2 Competition and M2 CS.
+- `red_line`: from *Global RPM Limit*.
+- `name` and `evidence`: yours to write. `status` stays `candidate`.
+
+Put `car = "f87-m2c-dct"` in your own config in `maps/`, and try it with `table`.
+
+## 2. Make the copy and compare it
+
+A candidate needs one more word on every `apply`: `--unproven`. It says that you know nobody has done this before.
+
+1. `plan`, then `apply maps/my-road.toml --approve PLAN_ID --unproven`. This makes the CustomROM copy. It changes no table values yet.
+2. Pull the copy and draft again with both files:
+
+   ```sh
+   .venv/bin/python tools/bm3.py pull "My Road" --out ~/bm3/copy.json
+   .venv/bin/python tools/bm3.py car ~/bm3/stock.json ~/bm3/copy.json
+   ```
+
+3. Take over the two `conversion_` lines. They are differences that BM3's conversion made by itself.
+   The comments below must say **none** twice: no changed values, no lacking slot tables. If not, stop and open an issue.
+4. Preview offline with `--copy` and `--stock`. In the list, your own gearbox's *Maximum Torque Limit* must appear, not the other one.
+5. `plan` and `apply --unproven` again. It must end with **Applied and read back**.
+
+That is enough for a first pull request. The status then becomes `readback`.
+
+## 3. Drive it, if you want to go on
+
+First with the present map, then with the new one, always with a log:
+
+| Log | Shows |
+|---|---|
+| Calm drive on the present map | What is normal for your car |
+| The same drive on the new map, a minute in every slot | It runs, slots switch, fuel trims stay normal |
+| One pull in third to 5,000 rpm, then to 7,000 | Torque follows your curve. So the right table was changed |
+| The same in the other slots | Slots differ as planned |
+| Three pulls in a row, and a long one in fourth | Heat, and ignition retard that short pulls miss |
+
+Stop rules are in [step 5](own-car.md#5-log-flash-log). These channels decide, next to those in [`logging/road.toml`](../logging/road.toml):
+*Torque at Clutch (Actual)* and *(Target)*, *Torque Limit Active (Flag)*, *Map Slot*, *Gear*, the six ignition corrections,
+lambda of both banks, rail pressure and boost with their targets.
+
+**The proof** is a slot with less torque than stock: clutch torque stays at your curve while the stock map would give more.
+
+## 4. Send a pull request
+
+Put in:
+
+- `cars/f87-m2c-dct.toml`, still a `candidate`. We change the status after the review.
+- your config in `maps/`, without `switched_off`, or with the reason for it
+- your logs, if you accept that they are **public, with speed, date and time**. Only through this check, which refuses unknown columns:
+
+  ```sh
+  .venv/bin/python tools/bm3.py logs --out ~/bm3/logs      # then keep only those to publish
+  python3 tools/log_store.py ~/bm3/logs f87-m2c-dct        # into logs/f87-m2c-dct/
+  ```
+
+- the answers the form asks for: car, hardware, fuel, gearbox software, the output of `car`, the end of `apply`, what you felt.
+
+**Leave out:** pulled maps and any other JSON, table contents from BMW or a tuner, VIN, e-mail, map IDs,
+sign-in links, and screenshots that show one of them. A pull request cannot be made unseen again.
+
+If you would rather not use Git, open an issue with the same content, without the logs.
+
+## 5. What we do with it
+
+1. Read the change, check the logs with our own tools, and ask.
+2. Settle the open points above for your car, and change the tools where yours differs.
+3. Independent audit of that change.
+4. Merge, when the owner agrees. The profile becomes `readback` if the map was stored right, and `driven` if the
+   logs are clean as well, with your evidence in its `evidence` line.
+
+From then on others with the same car and software can use it without `--unproven`. It stays their own risk.

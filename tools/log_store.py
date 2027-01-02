@@ -1,6 +1,7 @@
 """Put downloaded BM3 logs into logs/, which is public.
 
-python3 tools/log_store.py DIR
+python3 tools/log_store.py DIR          the project's own car
+python3 tools/log_store.py DIR CAR      another car, into logs/CAR/. CAR is its file in cars/
 
 Copies what logs/ does not have yet, as BM3 exported it. One thing is replaced: BM3's ID of
 the map at the end of the header becomes a short mark, the same for the same map.
@@ -61,7 +62,7 @@ def store(folder, target=LOGS):
             raise ValueError("Expected the names that tools/bm3.py logs gives.")
         if not (target / path.name).exists():
             ready[path.name] = public(path.read_bytes().decode("utf-8"))
-    target.mkdir(exist_ok=True)
+    target.mkdir(parents=True, exist_ok=True)
     for name, text in ready.items():
         (target / name).write_bytes(text.encode("utf-8"))
     return len(ready)
@@ -69,6 +70,9 @@ def store(folder, target=LOGS):
 
 if __name__ == "__main__":
     try:
-        print(f"{store(Path(sys.argv[1]))} new logs in logs/.")
+        target = LOGS / sys.argv[2] if len(sys.argv) > 2 else LOGS
+        if len(sys.argv) > 2 and sys.argv[2] not in {p.stem for p in (ROOT / "cars").glob("*.toml")}:
+            raise ValueError("There is no such file in cars/.")
+        print(f"{store(Path(sys.argv[1]), target)} new logs in {target.relative_to(ROOT)}/.")
     except (IndexError, OSError, ValueError) as error:
         sys.exit(__doc__ if isinstance(error, IndexError) else str(error))

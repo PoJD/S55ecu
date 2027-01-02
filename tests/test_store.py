@@ -47,7 +47,7 @@ class StoreTest(unittest.TestCase):
         store.public(text.replace("(RAM) bootmod3 Map Slot[],", ""))
 
     def test_what_is_stored_is_clean(self):
-        for path in (ROOT / "logs").glob("*"):
+        for path in (ROOT / "logs").rglob("*"):
             if path.suffix == ".csv":
                 text = path.read_bytes().decode("utf-8")
                 self.assertRegex(path.name, store.NAME)

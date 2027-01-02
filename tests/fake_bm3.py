@@ -18,6 +18,7 @@ fetch('/liketuner/1').catch(() => 0); fetch('/map/export', {method: 'POST', body
 </script><button onclick="http({method: 'POST', url: WS_BASE_URL + '/api/v3/auth/email-sign-in/redeem',
   data: {token: location.hash.slice(3)}})">Sign in to bootmod3 in this browser</button>"""
 VIN = "FAKEFAKEFAKE12345"
+CAR = {"engineType": "S55-OPF", "transmission": "Manual", "romVersion": "048983", "fullVehicleString": "X-S55-B30-F087-HG__"}
 RPM = [1000, 3000, 5000, 7000]
 GEARS = [0, 1, 2, 3, 4, 5, 6, 7]
 
@@ -32,7 +33,7 @@ def stock_tree():
     flat = [[550] * 4 for _ in GEARS]
     made = [table("KF_MDKMAX_GANG_MOD1", flat, RPM, GEARS), table("KF_MDKMAX_GANG_MOD2", flat, RPM, GEARS),
             table("KL_MDKMX_ATL_HS", [[550, 550, 550, 400]], RPM), table("KF_ZW_PF1", [[5, 6, 7, 8]], RPM),
-            table("SHARED", [[1, 2, 3, 4]], RPM)]
+            table("SHARED", [[1, 2, 3, 4]], RPM), table("KWBNMXALU", [[7450]], factor=1)]
     made += [table(f"K_EDA_MD_ANZ_BS_SCAL_CODE{code}", [[80]], factor=1) for code in (0, 1, 4)]
     made.append(table("K_EDA_P_ANZ_SPORT_BS_SCAL_CODE2", [[60]], factor=1))
     for end in ("", "_ANF"):
@@ -66,7 +67,7 @@ def settings():
 class FakeBM3:
     def __init__(self):
         self.signed_in, self.corrupt, self.seen, self.comments, self.fail = False, False, [], [], None
-        self.maps = [{"id": "m0", "name": "Stock", "stock": True, "saveId": "s1", "vin": VIN},
+        self.maps = [{"id": "m0", "name": "Stock", "stock": True, "saveId": "s1", "vin": VIN, **CAR},
                      {"id": "m9", "name": "Tuner map", "customRom": True, "exportBlocked": True}]
         self.csv = "Time,Gear[]\n0,1\n1,1\n"
         self.duration = "1"

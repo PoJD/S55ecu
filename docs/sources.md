@@ -35,7 +35,8 @@ partial-load ignition are shared by all slots.
   time. Each run checks what it reads.
 - **Terms of use.** The page is behind a human check and was not read. Whether PTF accepts
   automated use of an account is unknown. The owner can ask
-  [support](https://www.bootmod3.com/contact).
+  [support](https://www.bootmod3.com/contact). He decided on 2027-01-02 to do so only if others
+  take this up.
 
 ## BMW
 

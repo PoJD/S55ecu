@@ -10,7 +10,11 @@ approves that plan, and read the whole map back. **They cannot flash a car.** Th
 does that in the BM3 app.
 
 **Status, 2027-01-02.** [Road v2](docs/design.md) is complete in the owner's account and read
-back. It is not flashed yet.
+back. **It is not flashed yet, so nobody has driven it.**
+
+**Want to try it?** With the same car, a manual M2 Competition: [Trying these maps on your own
+car](docs/own-car.md). With a DCT or another S55: [Another car](docs/another-car.md), which also says
+what we need to add yours. All of it is an experiment at your own risk, without warranty.
 
 | Read | For |
 |---|---|
@@ -22,7 +26,11 @@ back. It is not flashed yet.
 | [Sources](docs/sources.md) | What PTF and BMW document, and where BM3 differs |
 | [Tools](tools/README.md) | How the code works and what it refuses |
 | [Audit](docs/audit.md) | Independent review |
+| [Your own car](docs/own-car.md) | For others with the same car, from clone to first log |
+| [Another car](docs/another-car.md) | DCT and the rest: check it yourself, then a pull request |
 
 Claude maintains the project under [CLAUDE.md](CLAUDE.md). Codex audits it under
 [AGENTS.md](AGENTS.md). Values here suit one car with its own hardware. They are not a
 tune for any other.
+
+[MIT licence](LICENSE). Not connected with BMW or with PTF, the maker of bootmod3.

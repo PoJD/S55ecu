@@ -5,7 +5,7 @@ tools need no packages.
 
 | File | Role |
 |---|---|
-| `bm3.py` | The command line: login, status, pull, logs, compare, plan, channels, apply, logout |
+| `bm3.py` | The command line: login, status, pull, logs, compare, plan, table, car, channels, apply, logout |
 | `bm3_channels.py` | Which log channels to select, within BM3's size limits. No network |
 | `bm3_plan.py` | Config to exact table values, plan ID, verification. No network |
 | `bm3_session.py` | The signed-in browser and the gate for its requests |
@@ -35,7 +35,10 @@ over only a plan the owner approved. No code here can check that.
 ## The plan
 
 A config names each slot's role and, if wanted, a `torque` curve with each gear's share of
-it, and `reduction_pct` for BM3's own Torque By Gear. The planner
+it, and `reduction_pct` for BM3's own Torque By Gear. It also names its car. A profile in `cars/`
+says which stock map that car has and which table holds its gearbox's limit. BM3 must report the
+same engine, gearbox, chassis and ROM. `apply` refuses a `candidate`, a profile nobody has
+confirmed, without `--unproven`. The planner
 
 1. accepts only a complete CustomROM copy of this car's map, with all 28 tables in every slot,
    whose shared tables, axes, units and scales equal the stock map, except for what BM3's
@@ -45,12 +48,11 @@ it, and `reduction_pct` for BM3's own Torque By Gear. The planner
    BMW's torque monitoring would need changing, and more than 350 kW. This holds for the stored
    values in every gear and slot, also between the points, up to the 7,450 rpm limiter. Half a
    kilowatt is tolerated, since a straight torque line bulges in power,
-4. raises the shared 6MT torque limit to the highest curve, never below stock,
+4. raises the gearbox's shared torque limit, here the 6MT one, to the highest curve, never below stock,
 5. with `pedal = "sport"`, copies the Sport pedal curve to the other drive modes,
 6. with `display`, sets the sport display's full scale in every slot,
-7. sets the number of active slots, turns AntiLag off, sets Torque By Gear, and keeps the
-   catalyst and OPF monitors off, as this car's exhaust needs, and the speed limiter, as the
-   owner decided.
+7. sets the number of active slots, turns AntiLag off, sets Torque By Gear, and switches
+   off only what `switched_off` names. It never switches anything back on, but lists all that is off.
 
 A slot without a curve has 550 Nm in every gear under the raised shared limit. It is not
 stock.
@@ -61,7 +63,8 @@ slot's own axes cannot hold the stock surface. The ID covers the car, map, revis
 request. `apply` compares everything read back, with a checksum for the tables BM3 does not let
 anyone edit.
 
-Preview without an account, from pulled files:
+`table maps/road-v2.toml` shows a config in Nm and kW from the file alone. `car STOCK.json COPY.json`
+drafts a profile for another car. Preview a plan without an account, from pulled files:
 
 ```sh
 python3 tools/bm3.py plan maps/road-v2.toml --copy /private/copy.json --stock /private/stock.json

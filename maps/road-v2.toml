@@ -9,12 +9,18 @@
 # nm is the curve in Nm at the clutch. gearN is that gear's share of it, 1 if absent.
 # Limits enforced by the tool: 550 Nm and 350 kW.
 name = "S55 Road v2"
+car = "f87-m2c-6mt"
 status = "approved"
 base = "stock"
 
 # Stock gives Comfort and Sport Plus a lazier pedal than Sport. The owner changes the
 # engine mode to close the exhaust flaps and wants the same pedal in all modes and slots.
 pedal = "sport"
+
+# THIS CAR ONLY. It has 200-cell catalysts and no particulate filter, and without this it enters
+# limp mode. The speed limiter is the owner's decision. Delete the line for a car with its
+# original exhaust.
+switched_off = ["catalyst monitor", "OPF monitor", "speed limiter"]
 
 # Sport display, the same full scale in every slot, so the needles can be compared. The
 # car knows only 400, 480, 560, 640 and so on. All four slots need 480 PS and 560 Nm.

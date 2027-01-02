@@ -25,6 +25,12 @@ maintainer's readings. The owner can show an original if a finding depends on it
 The write requests are modelled on the web app's code and a synthetic server in
 `tests/fake_bm3.py`. They created and filled Road v2 on the real account on 2027-01-02.
 
+Others may use the tools for their own cars since 2027-01-02. So there is a fifth point:
+
+5. **Other cars.** Can a wrong car, gearbox or ROM pass, or a candidate be written without
+   `--unproven`? Does anything go off that a config does not name? Do [own car](own-car.md) and
+   [another car](another-car.md) lead a stranger into something unsafe?
+
 ## Method
 
 Record the commit. Run `./tools/setup_cloud.sh`. Check technical claims in the

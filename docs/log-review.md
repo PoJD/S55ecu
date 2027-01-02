@@ -12,7 +12,7 @@ A log shorter than BM3 lists stays in DIR as `.short` and is asked for again. `l
 a column it does not know. Look at it, then add it to `KNOWN`.
 
 The file name holds the time in UTC. The header ends with the map's name and a mark for the map,
-in place of its BM3 ID. Everything else is as exported. Note its revision, slot, fuel, hardware and drive mode.
+in place of its BM3 ID. Other cars' logs are in folders named as in `cars/`. Everything else is as exported. Note its revision, slot, fuel, hardware and drive mode.
 An upload date alone identifies none of them.
 
 ```sh

@@ -7,6 +7,8 @@ logs    download the datalogs a folder does not have yet
 compare  count the differences between two pulled maps, without showing values
 plan    show exactly what a config would change, with a plan ID
 channels  show which log channels a list in logging/ selects, and save them if approved
+table   show what a config permits, in Nm and kW. Needs no account
+car     draft a profile for another car from its pulled stock map
 apply   make one approved plan's changes, then read everything back
 logout  end the session
 """
@@ -65,12 +67,13 @@ def own_profile():
 
 
 def note_for(config):
-    return planner.changelog_note(CHANGELOG.read_text(encoding="utf-8"), config["name"])
+    return planner.map_note(config, CHANGELOG.read_text(encoding="utf-8"))
 
 
 def build(config):
     """Plan against the account as it is now. Returns the plan and what it was based on."""
     everything, note = maps(), note_for(config)
+    planner.check_car(config["car"], planner.identity(planner.find_stock(everything)))
     car = planner.one_car(everything)
     target = planner.find_map(everything, config["name"], own_profile())
     if target is None:
@@ -209,12 +212,22 @@ def run(args):
         return logs(outside(args.out))
     elif args.command == "compare":
         print("\n".join(planner.compare(*(json.loads(path.read_text()) for path in args.files))))
+    elif args.command == "table":
+        print("\n".join(planner.curve_table(planner.load_config(args.config.read_text(encoding="utf-8")), args.at)))
+    elif args.command == "car":
+        stock, copy = (json.loads(p.read_text()) if p else None for p in (args.stock, args.copy))
+        if "identity" not in stock:
+            raise session.SessionError("Pull the stock map again. This file does not say which car it is from.")
+        fields, notes = planner.draft_car(stock["identity"], stock, copy)
+        print("# Draft. Fill in name and evidence, and check every line: docs/another-car.md.")
+        print("\n".join(f"{key} = {json.dumps(value)}" for key, value in fields.items()))
+        print("\n".join("# " + note for note in notes))
     elif args.command == "pull":
         path = outside(args.out)
         found = [m for m in maps() if m["name"] == args.map]
         if len(found) != 1:
             raise session.SessionError("Expected exactly one map with this name.")
-        data = {**tree(found[0]["id"]), "settings": settings(found[0]["id"])}
+        data = {**tree(found[0]["id"]), "settings": settings(found[0]["id"]), "identity": planner.identity(found[0])}
         with os.fdopen(os.open(path, os.O_WRONLY | os.O_CREAT | os.O_NOFOLLOW, 0o600), "w") as stream:
             os.fchmod(stream.fileno(), 0o600)  # The file may be an old one with wider permissions.
             stream.truncate()
@@ -224,12 +237,17 @@ def run(args):
         config = planner.load_config(args.config.read_text(encoding="utf-8"))
         if args.command == "plan" and args.copy:
             copy, stock = (json.loads(p.read_text()) for p in (args.copy, args.stock))
+            if "identity" in stock:
+                planner.check_car(config["car"], stock["identity"])
+            else:
+                print("An older pull does not say which car it is from. NOT CHECKED.")
             now = {"tree": copy, "stock": stock, "settings": copy["settings"]}
             plan = planner.plan_change(config, {"id": "offline", "vin": "offline", "name": config["name"]}, copy, stock, copy["settings"], note_for(config))
             print("Offline preview of the values. Its ID approves nothing. The live plan has its own.")
         else:
             plan, now = build(config)
-        print(planner.report(plan, now))
+        print(planner.report(plan, now, config.get("switched_off")))
+        print(f"  Car: {config['car']['name'] or 'no name yet'}. Profile: {config['car']['status']}. {config['car']['evidence']}")
         if now:
             tables = {k: {**t, "rows": plan["tables"].get(k, t["rows"])} for k, t in now["tree"]["tables"].items()}
             for text in planner.resampled(tables, now["stock"]):
@@ -238,6 +256,9 @@ def run(args):
             return 0
         if config["status"] != "approved" or args.approve != plan["plan_id"]:
             raise session.SessionError("Not applied. The config must be approved and the ID must match this plan.")
+        if config["car"]["status"] == "candidate" and not args.unproven:
+            raise session.SessionError("Not applied. Nobody has confirmed this car's profile. Read docs/another-car.md. "
+                                       "To go first, at your own risk, add --unproven.")
         session.request({"op": "approve", "plan": plan})
         problems = create(config, plan) if now is None else change(config, plan, now)
         if problems:
@@ -269,6 +290,14 @@ def main(argv=None):
     apply = commands.add_parser("apply")
     apply.add_argument("config", type=Path)
     apply.add_argument("--approve", required=True, metavar="PLAN_ID")
+    apply.add_argument("--unproven", action="store_true", help="the car's profile is a candidate, and that is known")
+    table = commands.add_parser("table")
+    table.add_argument("config", type=Path)
+    table.add_argument("--at", type=lambda text: [float(x) for x in text.split(",")], default=[*range(1500, 7500, 500)],
+                       metavar="RPM,RPM", help="engine speeds, such as the axis your map editor shows")
+    car = commands.add_parser("car")
+    car.add_argument("stock", type=Path)
+    car.add_argument("copy", type=Path, nargs="?")
     args = parser.parse_args(argv)
     if args.command == "plan" and bool(args.copy) != bool(args.stock):
         parser.error("--copy and --stock go together")

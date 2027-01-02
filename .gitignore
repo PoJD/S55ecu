@@ -5,6 +5,7 @@ local/
 reports/
 *.[cC][sS][vV]
 !/logs/log_*.csv
+!/logs/*/log_*.csv
 *.[bB][iI][nN]
 *.[bB][mM]3
 *.[bB][oO][oO][tT][mM][oO][dD]3[cC][oO][nN][fF][iI][gG]

@@ -1,0 +1,21 @@
+# The car this project was made for. What each line means: docs/another-car.md.
+name = "BMW M2 Competition (F87, S55 with OPF), six-speed manual"
+# candidate: nobody has confirmed it. readback: BM3 stored our map right. driven: logs are clean.
+status = "readback"
+evidence = "Road v2 1.0 written and read back on 2027-01-02. Not flashed yet."
+
+# What BM3 must say about the stock map. Anything else is another car.
+engine_type = "S55-OPF"
+transmission = "Manual"
+chassis = "F087"
+stock_rom = "048983"
+
+gears = 6
+engine_limit = "KL_MDKMX_ATL_HS"  # Maximum Torque Limit (6MT), shared by all slots
+stock_nm = 550                    # Highest value of that limit in the stock map
+red_line = 7450                   # Stock Global RPM Limit
+
+# What BM3's own conversion to CustomROM did to this stock map, 2027-01-01: an axis of the
+# global RPM limit differs, its values do not, and six tables have no editable twin.
+conversion_axes = ["KWBNMXALU"]
+conversion_missing = ["KF_FPLDMAX2", "KF_FPLDMAX3", "KF_FPLDMAX4", "KL_MDKMX_ATL_1", "KL_MDKMX_ATL_2", "SOUNDTUNING1"]

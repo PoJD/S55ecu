@@ -6,11 +6,11 @@ factor, rows, h, v}}}.
 """
 import hashlib
 import json
+from pathlib import Path
 import re
 import tomllib
 
 GEAR_LIMITS = ("KF_MDKMAX_GANG_MOD1", "KF_MDKMAX_GANG_MOD2")
-ENGINE_LIMIT = "KL_MDKMX_ATL_HS"  # Maximum Torque Limit (6MT), shared by all slots
 # Pedal progression, moving and from standstill. 0 Comfort, 1 Sport, 2 Sport Plus. Shared.
 PEDALS = ("KF_PEDAL_{}", "KF_PEDAL_{}_ANF")
 PEDAL_TABLES = tuple(name.format(mode) for name in PEDALS for mode in range(3))
@@ -21,10 +21,6 @@ TORQUE_SCALES = tuple(f"K_EDA_MD_ANZ_BS_SCAL_CODE{code}" for code in (0, 1, 4))
 SCALE_STEPS = (10, 15, 20, 25, *range(30, 141, 10))
 SLOT_COUNT = "MAPSWITCH_MODES"
 ANTILAG = "ANTILAG_MAPACTIVATION"
-# What BM3's own conversion did to this car's stock map, 2027-01-01: an axis of the global RPM
-# limit differs (its values do not), and six tables have no editable twin. Nothing else may.
-CONVERSION_AXES = {"KWBNMXALU"}
-CONVERSION_MISSING = {"KF_FPLDMAX2", "KF_FPLDMAX3", "KF_FPLDMAX4", "KL_MDKMX_ATL_1", "KL_MDKMX_ATL_2", "SOUNDTUNING1"}
 # The tables every slot has of its own, CustomROM 1.2, read 2027-01-01 from the converted map.
 SWITCHABLE = {
     "FKKVS", *(f"KFKE{c}" for c in range(6)), "KFRKRMX1N", "KFRKRMX2N", "KF_ATL_PVERD", "KF_DZWMIN_SPORT_SOT",
@@ -32,20 +28,22 @@ SWITCHABLE = {
     "KF_RFMAXATL_KR", "KF_ZWMIN_WSOT", "KF_ZW_PF1", "KL_RF_MAX", "KL_RF_MAX_UESP", "KL_TD_SOUND_MX_SPORT",
     POWER_SCALE, "K_NKW_SOUND_MX", "K_PLD_SOLL_MAX"}
 UNIT_NAMES = {"Upm": "RPM", "Grad C": "Deg C"}  # Converted maps use German units and lose the degree sign.
-EDITED = (*GEAR_LIMITS, ENGINE_LIMIT, *PEDAL_TABLES, *TORQUE_SCALES, POWER_SCALE)
+EDITED = (*GEAR_LIMITS, *PEDAL_TABLES, *TORQUE_SCALES, POWER_SCALE)
 META = ("ext", "name", "units", "min", "max", "factor")
 # 550 Nm is BMW's own peak for this car and for the M2 CS, so the torque monitoring
 # tables stay stock. 350 kW is the project's limit. BMW rates the M2 CS at 331 kW.
 MAX_NM = 550
 MAX_KW = 350
 KW_TOLERANCE = 0.5  # The tables are linear between points, so power bulges there. Also rounding.
-RED_LINE = 7450  # Stock Global RPM Limit.
-GEARS = range(1, 7)
-# The exhaust has no particulate filter and 200-cell catalysts. The owner keeps these
-# monitors off in every map, or the car enters limp mode. The speed limiter is off by his final
-# decision of 2027-01-02.
-HARDWARE_OFF = ("dpCelOff", "opfOff", "vmaxOff")
-GEAR_KEYS = dict(zip(GEARS, ("1st", "2nd", "3rd", "4th", "5th", "6th")))
+# What a config may ask BM3 to switch off. That depends on one car's hardware and its owner, so
+# nothing goes off unless his config names it.
+SWITCHES = {"catalyst monitor": "dpCelOff", "OPF monitor": "opfOff", "speed limiter": "vmaxOff"}
+# BM3's Torque By Gear. The app has no slider above 6th, so a DCT's 7th only follows its curve.
+GEAR_KEYS = dict(enumerate(("1st", "2nd", "3rd", "4th", "5th", "6th"), 1))
+CARS = Path(__file__).resolve().parent.parent / "cars"
+CAR_FIELDS = {"name": str, "status": str, "evidence": str, "engine_type": str, "transmission": str, "chassis": str,
+              "stock_rom": str, "gears": int, "engine_limit": str, "stock_nm": int, "red_line": int,
+              "conversion_axes": list, "conversion_missing": list}
 
 
 class PlanError(ValueError):
@@ -61,13 +59,53 @@ def number(value):
     return type(value) in (int, float)
 
 
-def load_config(text):
+def load_toml(text):
     try:
-        config = tomllib.loads(text)
+        return tomllib.loads(text)
     except tomllib.TOMLDecodeError as error:
         raise PlanError(f"Invalid TOML: {error}") from error
-    need({"name", "status", "base", "slot"} <= set(config) <= {"name", "status", "base", "slot", "pedal", "display"},
-         "Expected name, status, base, slot and optionally pedal and display.")
+
+
+def load_car(name, folder=CARS):
+    """A car's profile from cars/: which stock map it has, and which tables hold its limits."""
+    need(isinstance(name, str) and re.fullmatch(r"[a-z0-9-]{3,40}", name), "car is the name of a file in cars/.")
+    path = folder / f"{name}.toml"
+    need(path.is_file(), f"There is no cars/{name}.toml. See docs/another-car.md.")
+    car = load_toml(path.read_text(encoding="utf-8"))
+    need(set(car) == set(CAR_FIELDS) and all(type(car[k]) is kind for k, kind in CAR_FIELDS.items()),
+         f"cars/{name}.toml: expected exactly " + ", ".join(CAR_FIELDS) + ".")
+    need(car["status"] in ("candidate", "readback", "driven"), "A car's status is candidate, readback or driven.")
+    need(all(car[k] for k in ("engine_type", "transmission", "chassis", "stock_rom")), "A car's profile has an empty field.")
+    need(car["status"] == "candidate" or (car["name"] and car["evidence"]), "A confirmed car needs a name and evidence.")
+    need(car["gears"] in (6, 7) and 6000 <= car["red_line"] <= 8000, "A car has 6 or 7 gears and a red line of 6,000 to 8,000 rpm.")
+    need(re.fullmatch(r"KL_MDKMX_ATL_\w+", car["engine_limit"]), "engine_limit is a Maximum Torque Limit table.")
+    return car
+
+
+def identity(stock):
+    """What BM3 says about a stock map, without anything that names one single car."""
+    chassis = re.search(r"-([A-Z]\d{3})-", stock.get("fullVehicleString") or "")
+    return {"engine_type": stock.get("engineType") or "", "transmission": stock.get("transmission") or "",
+            "chassis": chassis[1] if chassis else "", "stock_rom": stock.get("romVersion") or ""}
+
+
+def check_car(car, found):
+    wrong = [f"{key} is {found.get(key) or 'unknown'}, not {car[key]}" for key in ("engine_type", "transmission", "chassis", "stock_rom")
+             if found.get(key) != car[key]]
+    need(not wrong, f"This is not the car of the config, {car['name']}: " + "; ".join(wrong) + ". See docs/another-car.md.")
+
+
+def load_config(text, cars=CARS):
+    config = load_toml(text)
+    required = {"name", "car", "status", "base", "slot"}
+    need(required <= set(config) <= required | {"pedal", "display", "switched_off", "version", "description"},
+         "Expected name, car, status, base, slot and optionally pedal, display, switched_off, version and description.")
+    config["car"] = load_car(config["car"], cars)
+    off = config.get("switched_off", [])
+    need(isinstance(off, list) and all(isinstance(v, str) and v in SWITCHES for v in off), "switched_off takes " + ", ".join(SWITCHES) + ".")
+    need(("version" in config) == ("description" in config), "version and description go together.")
+    need(re.fullmatch(r"\d+\.\d+", str(config.get("version", "1.0"))) and isinstance(config.get("version", ""), str)
+         and isinstance(config.get("description", ""), str), 'version is text like "1.0", and description is text.')
     need(config.get("pedal", "sport") == "sport", "pedal is sport or absent.")
     need(isinstance(config["name"], str) and re.fullmatch(r"[\w .-]{3,60}", config["name"]),
          "Expected a short map name.")
@@ -84,18 +122,18 @@ def load_config(text):
              f"Slot {index}: unexpected fields.")
         need(isinstance(slot["role"], str) and slot["role"], f"Slot {index}: missing role.")
         if "torque" in slot:
-            check_torque(index, slot["torque"])
+            check_torque(index, slot["torque"], config["car"]["gears"])
         cuts = slot.get("reduction_pct", {})
-        need(isinstance(cuts, dict) and set(cuts) <= {f"gear{g}" for g in GEARS}
+        need(isinstance(cuts, dict) and set(cuts) <= {f"gear{g}" for g in GEAR_KEYS}
              and all(type(v) is int and v in range(0, 90, 5) for v in cuts.values()),
              f"Slot {index}: reductions are 0 to 85 % in steps of 5 for gear1 to gear6.")
     return config
 
 
-def check_torque(index, curve):
-    name, shares = f"Slot {index}", {f"gear{g}" for g in GEARS}
+def check_torque(index, curve, gears):
+    name, shares = f"Slot {index}", {f"gear{g}" for g in range(1, gears + 1)}
     need(isinstance(curve, dict) and {"rpm", "nm"} <= set(curve) <= {"rpm", "nm"} | shares,
-         f"{name}: torque takes rpm, nm and gear1 to gear6.")
+         f"{name}: torque takes rpm, nm and gear1 to gear{gears}.")
     rpm, values = curve["rpm"], curve["nm"]
     need(isinstance(rpm, list) and len(rpm) >= 2 and all(map(number, rpm))
          and all(a < b for a, b in zip(rpm, rpm[1:])), f"{name}: rpm must increase.")
@@ -188,16 +226,16 @@ def peak_power(xs, ys):
     return best
 
 
-def check_ceiling(tables, slots):
+def check_ceiling(tables, slots, car):
     """The rows as they will be stored, in every gear and slot, between the points as well."""
-    engine = tables[ENGINE_LIMIT]
+    engine, red_line = tables[car["engine_limit"]], car["red_line"]
     for slot in range(1, slots + 1):
-        for gear in GEARS:
+        for gear in range(1, car["gears"] + 1):
             lines = [(engine["h"], engine["rows"][0])]
             for name in GEAR_LIMITS:
                 table = tables[name + ("" if slot == 1 else f"_MAP{slot}")]
                 lines.append((table["h"], table["rows"][table["v"].index(gear)]))
-            points = sorted({1000, RED_LINE, *(x for xs, _ in lines for x in xs if 1000 < x < RED_LINE)})
+            points = sorted({1000, red_line, *(x for xs, _ in lines for x in xs if 1000 < x < red_line)})
             for a, b in zip(points, points[1:]):
                 ends = [[interpolate(xs, ys, x) for x in (a, b)] for xs, ys in lines]
                 cuts = sorted({a, b, *(a + (b - a) * (p[0] - q[0]) / (p[0] - q[0] - p[1] + q[1]) for p in ends for q in ends
@@ -209,20 +247,20 @@ def check_ceiling(tables, slots):
                      "are above the project's limit.")
 
 
-def gear_rows(table, rows, curve):
-    """Write gears 1 to 6. Neutral and unused rows keep their values."""
+def gear_rows(table, rows, curve, gears):
+    """Write the car's gears. Neutral and unused rows keep their values."""
     rows = [list(row) for row in rows]
-    for gear in GEARS:
+    for gear in range(1, gears + 1):
         need(gear in table["v"], f"{table['name']}: gear {gear} is not on the axis.")
         rows[table["v"].index(gear)] = [stored_limit(table, torque(curve, gear, rpm)) for rpm in table["h"]]
     return rows
 
 
 def engine_rows(config, stock):
-    """Open the shared 6MT limit only as far as the slots' own curves need."""
-    limit = find(stock["tables"], ENGINE_LIMIT)
+    """Open the gearbox's shared limit only as far as the slots' own curves need."""
+    limit, gears = find(stock["tables"], config["car"]["engine_limit"]), range(1, config["car"]["gears"] + 1)
     curves = [slot["torque"] for slot in config["slot"] if "torque" in slot]
-    return [[stored_limit(limit, max([old, *(torque(c, g, rpm) for c in curves for g in GEARS)]), old)
+    return [[stored_limit(limit, max([old, *(torque(c, g, rpm) for c in curves for g in gears)]), old)
              for rpm, old in zip(limit["h"], limit["rows"][0])]]
 
 
@@ -242,17 +280,19 @@ def rising(axis):
     return all(a < b for a, b in zip(axis, axis[1:]))
 
 
-def check_base(tree, stock):
+def check_base(tree, stock, car):
     """Refuse a map that is not a complete conversion of stock with stock's shared tables."""
-    tables, drift = tree["tables"], []
-    missing = stock["tables"].keys() - tables.keys() - CONVERSION_MISSING
+    tables, drift, edited = tree["tables"], [], (*EDITED, car["engine_limit"])
+    limit = max(find(stock["tables"], car["engine_limit"])["rows"][0])
+    need(abs(limit - car["stock_nm"]) <= 1, f"The stock map permits {limit:.0f} Nm, not the {car['stock_nm']} Nm of this car's profile.")
+    missing = stock["tables"].keys() - tables.keys() - set(car["conversion_missing"])
     need(not missing, "Not a clean copy of stock. Missing: " + ", ".join(sorted(missing)[:8]))
     for name, old in stock["tables"].items():
         if name in tables:
             new = tables[name]
             if scale(old) != scale(new) \
-                    or ((old["h"], old["v"]) != (new["h"], new["v"]) and name not in CONVERSION_AXES) \
-                    or (name not in EDITED and not same(old, old["rows"], new["rows"])):
+                    or ((old["h"], old["v"]) != (new["h"], new["v"]) and name not in car["conversion_axes"]) \
+                    or (name not in edited and not same(old, old["rows"], new["rows"])):
                 drift.append(name)
     need(not drift, "Not a clean copy of stock. These tables differ: " + ", ".join(sorted(drift)[:8]))
     switchable = SWITCHABLE | {name[:-5] for name in tables if re.search(r"_MAP[234]$", name)}
@@ -262,7 +302,7 @@ def check_base(tree, stock):
              if scale(tables[f"{name}_MAP{slot}"]) != scale(find(tables, name))]
     need(not drift, "A slot's table has another scale: " + ", ".join(sorted(drift)[:8]))
     uneven = [name for name in tables for base in [re.sub(r"_MAP[234]$", "", name)]
-              if (base in switchable or base in EDITED) and not (rising(tables[name]["h"]) and rising(tables[name]["v"]))]
+              if (base in switchable or base in edited) and not (rising(tables[name]["h"]) and rising(tables[name]["v"]))]
     need(not uneven, "An axis does not rise: " + ", ".join(sorted(uneven)[:8]))
 
 
@@ -286,23 +326,24 @@ def resampled(tables, stock):
 
 def target_tables(config, tree, stock):
     """Every table value the config demands, whether or not it differs today."""
-    check_base(tree, stock)
+    car = config["car"]
+    check_base(tree, stock, car)
     tables, slots = tree["tables"], config["slot"]
     wanted = {SLOT_COUNT: [[len(slots)]], ANTILAG: [[0] * len(find(tables, ANTILAG)["rows"][0])],
               **{name: find(stock["tables"], name)["rows"] for name in GEAR_LIMITS},
-              ENGINE_LIMIT: engine_rows(config, stock), **pedal_rows(config, stock)}
+              car["engine_limit"]: engine_rows(config, stock), **pedal_rows(config, stock)}
     for index in range(2, len(slots) + 1):
         wanted.update(slot_copy({**tables, **stock["tables"]}, index))
     for index, slot in enumerate(slots, 1):
         if "torque" in slot:
             for name in GEAR_LIMITS:
                 name += "" if index == 1 else f"_MAP{index}"
-                wanted[name] = gear_rows(tables[name], wanted[name], slot["torque"])
+                wanted[name] = gear_rows(tables[name], wanted[name], slot["torque"], car["gears"])
     if display := config.get("display"):
         wanted.update({name: [[display["torque_nm"] / 8]] for name in TORQUE_SCALES})
         for index in range(1, len(slots) + 1):
             wanted[POWER_SCALE + ("" if index == 1 else f"_MAP{index}")] = [[display["power_ps"] / 8]]
-    check_ceiling({name: {**table, "rows": wanted.get(name, table["rows"])} for name, table in tables.items()}, len(slots))
+    check_ceiling({name: {**table, "rows": wanted.get(name, table["rows"])} for name, table in tables.items()}, len(slots), car)
     return wanted
 
 
@@ -329,7 +370,7 @@ def target_settings(config, settings):
         wanted["boostReduxEnabled"] = any(wanted.values())
         changed = {k: v for k, v in wanted.items() if plain(current.get(k)) != plain(v)}
         if index == 1:
-            changed.update({k: True for k in HARDWARE_OFF if plain(current.get(k)) != "true"})
+            changed.update({k: True for k in map(SWITCHES.get, config.get("switched_off", ())) if plain(current.get(k)) != "true"})
         if display := config.get("display"):
             scales = {"sportDisplayPowerHpPsMax": display["power_ps"]}
             if index == 1:
@@ -413,6 +454,14 @@ def changelog_note(text, name):
     need(version, 'A version entry starts with "### 1.0, 2027-01-02".')
     return {"desc": re.sub(r"^### +", "", found[0], flags=re.M), "version": version[1],
             "comment": " ".join(entries[0].split())}
+
+
+def map_note(config, changelog):
+    """From the config itself, or from CHANGELOG.md."""
+    if "version" not in config:
+        return changelog_note(changelog, config["name"])
+    text = config["description"].strip()
+    return {"desc": text, "version": config["version"], "comment": " ".join(f"{config['version']} {text}".split())}
 
 
 def note_differs(note, target):
@@ -511,7 +560,58 @@ def verify_settings(before, after, plan):
     return problems
 
 
-def report(plan, now=None):
+def draft_car(found, stock, copy=None):
+    """A profile to start from, out of a pulled stock map and its conversion. Names only, no table values."""
+    limits = {"Manual": "KL_MDKMX_ATL_HS"}
+    tables = stock["tables"]
+    engine = limits.get(found["transmission"], "KL_MDKMX_ATL_DKG")
+    gears = max(find(tables, GEAR_LIMITS[0])["v"])
+    top = max(find(tables, engine)["rows"][0])
+    axes = missing = ()
+    if copy:
+        missing = sorted(tables.keys() - copy["tables"].keys())
+        axes = sorted(n for n in tables.keys() & copy["tables"].keys()
+                      if [tables[n][k] for k in "hv"] != [copy["tables"][n][k] for k in "hv"])
+    fields = {"name": "", "status": "candidate", "evidence": "", **found, "gears": 6 if found["transmission"] == "Manual" else 7,
+              "engine_limit": engine, "stock_nm": round(top), "red_line": round(max(map(max, find(tables, "KWBNMXALU")["rows"]))),
+              "conversion_axes": list(axes), "conversion_missing": list(missing)}
+    notes = [f"The gear tables have rows up to {gears:g}.",
+             "Maximum torque limits in this map: " + ", ".join(sorted(n for n in tables if n.startswith("KL_MDKMX_ATL_")))]
+    if copy:
+        changed = sorted(n for n in tables.keys() & copy["tables"].keys() if not same(tables[n], tables[n]["rows"], copy["tables"][n]["rows"]))
+        slots = sorted(f"{n}_MAP{s}" for n in SWITCHABLE for s in (2, 3, 4) if f"{n}_MAP{s}" not in copy["tables"])
+        notes += ["Values that the conversion changed: " + (", ".join(changed) or "none"),
+                  "Slot tables that the tools expect and the conversion lacks: " + (", ".join(slots) or "none")]
+    else:
+        notes.append("Without the converted copy the two conversion lines are not filled in.")
+    return fields, notes
+
+
+def curve_table(config, points):
+    """What a config permits, in Nm and kW, from the config alone. Refuses what a plan would refuse."""
+    lines, gears = [], range(1, config["car"]["gears"] + 1)
+    for index, slot in enumerate(config["slot"], 1):
+        lines.append(f"Map {index}: {slot['role']}" + ("" if "torque" in slot else ". No curve: 550 Nm under the shared limit"))
+        if "torque" not in slot:
+            continue
+        curve = slot["torque"]
+        inside = sorted({x for x in (*points, *curve["rpm"], config["car"]["red_line"]) if 1000 <= x <= config["car"]["red_line"]})
+        full = [torque({"rpm": curve["rpm"], "nm": curve["nm"]}, 0, x) for x in inside]
+        power, rpm = peak_power(inside, full)
+        need(power <= MAX_KW + KW_TOLERANCE, f"Map {index}: {power:.1f} kW near {rpm:.0f} rpm is above the project's limit.")
+        lines.append("  rpm      " + "".join(f"{x:6.0f}" for x in points))
+        shares = {}
+        for gear in gears:
+            shares.setdefault(curve.get(f"gear{gear}", 1), []).append(str(gear))
+        for share, names in shares.items():
+            label = "gear " + (names[0] if len(names) == 1 else f"{names[0]}-{names[-1]}" if int(names[-1]) - int(names[0]) == len(names) - 1
+                               else ",".join(names))
+            lines.append(f"  {label:<9}" + "".join(f"{torque({**curve, 'gear0': share}, 0, x):6.0f}" for x in points) + "  Nm")
+        lines.append("  power    " + "".join(f"{torque(curve, 0, x) * x / 9549.3:6.0f}" for x in points) + f"  kW, top {power:.0f} at {rpm:.0f}")
+    return lines
+
+
+def report(plan, now=None, asked=None):
     """A readable summary without map, revision or account identifiers."""
     lines = [f"Plan {plan['plan_id']} for \"{plan['config']}\""]
     if plan["action"] == "create":
@@ -526,10 +626,12 @@ def report(plan, now=None):
                      f"{low:+.4g} to {high:+.4g} {table['units']}".rstrip(" -"))
     for index, changed in plan["settings"].items():
         lines.append(f"  slot {index} settings: " + ", ".join(f"{k}={v}" for k, v in changed.items()))
-    if on := [key for key in HARDWARE_OFF if plain({**slot_settings(now["settings"], 1), **plan["settings"].get("1", {})}.get(key)) == "true"]:
-        lines.append("  In effect after this, set by the owner's rule: " + ", ".join(on))
+    after = {**slot_settings(now["settings"], 1), **plan["settings"].get("1", {})}
+    if off := [name for name, key in SWITCHES.items() if plain(after.get(key)) == "true"]:
+        lines.append("  Switched off after this: " + ", ".join(
+            name + ("" if name in (asked or ()) else " (NOT asked for by the config, set in BM3)") for name in off))
     if plan["note"]:
-        lines.append(f"  Map version {plan['note']['version']} and this description from CHANGELOG.md:")
+        lines.append(f"  Map version {plan['note']['version']} and this description:")
         lines += ["    | " + line for line in plan["note"]["desc"].splitlines()]
     if not plan["tables"] and not plan["settings"] and not plan["note"]:
         lines.append("  No changes. The map already matches the config.")

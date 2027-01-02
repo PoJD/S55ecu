@@ -77,6 +77,13 @@ A failed or stuck flash: disconnect nothing, leave the ignition on, send a scree
 2. Three pulls in a row in third.
 3. Long pulls in fourth, about ten seconds, on a dyno or a track.
 
+## 8. Share it
+
+**Nothing goes out before the map is flashed and its logs are clean.**
+
+1. Claude brings the status in the README and in `cars/` up to date, with the evidence.
+2. Then post it, with a link to the README.
+
 ## Stop at once
 
 Lift and end the test for a warning light, misfire, rattle, smoke, a smell of fuel, or a whistle
@@ -181,6 +188,12 @@ flag is set.
 
 The old logs show most ignition drops here, and short pulls miss them. Heat builds up as well.
 Fourth at 7,000 rpm is far above any road limit.
+
+## 8. Sharing
+
+The owner wants to offer the maps to others, in a Facebook group and on Instagram. Until the car
+has driven them, a reader would be the first to try. The way for others is ready: [own car](own-car.md),
+[another car](another-car.md). He will ask PTF about automated use of the web app only if this grows.
 
 ## Later
 

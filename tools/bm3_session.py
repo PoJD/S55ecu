@@ -283,7 +283,7 @@ def request(message, path=None):
         try:
             client.connect(str(path or socket_path()))
         except OSError as error:
-            raise SessionError("No BM3 session. Ask the owner for a new sign-in link.") from error
+            raise SessionError("No BM3 session. Sign in with a new link.") from error
         with client.makefile("rwb") as stream:
             stream.write(json.dumps(message).encode() + b"\n")
             stream.flush()

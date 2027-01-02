@@ -13,6 +13,7 @@ from unittest import mock
 ROOT = Path(__file__).resolve().parent.parent
 sys.path[:0] = [str(ROOT / "tools"), str(ROOT / "tests")]
 import bm3
+import bm3_plan as planner
 import bm3_session as s
 from bm3_plan import with_id
 import fake_bm3 as fake
@@ -296,6 +297,19 @@ class EndToEndTest(unittest.TestCase):
         self.assertEqual(self.run_cli("apply", self.config, "--approve", create)[0], 0)
         del self.bm3.maps[-1]["vin"]
         self.assertEqual(self.run_cli("plan", self.config)[0], 2)
+
+    def test_an_unconfirmed_or_another_car_needs_more_than_an_approval(self):
+        create = self.plan_id()
+        car = {**planner.load_car("f87-m2c-6mt"), "status": "candidate"}
+        with mock.patch.object(planner, "load_car", lambda *_: car):
+            code, text = self.run_cli("apply", self.config, "--approve", create)
+            self.assertEqual((code, self.writes()), (2, []), text)
+            self.assertIn("--unproven", text)
+            self.assertEqual(self.run_cli("apply", self.config, "--approve", create, "--unproven")[0], 0)
+        self.bm3.maps[0]["transmission"] = "DCT"
+        code, text = self.run_cli("plan", self.config)
+        self.assertEqual(code, 2)
+        self.assertIn("transmission is DCT, not Manual", text)
 
     def test_an_edit_elsewhere_or_half_a_write_is_reported(self):
         self.run_cli("apply", self.config, "--approve", self.plan_id())
