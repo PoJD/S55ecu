@@ -372,3 +372,28 @@ both limit tables and a seventh row exist.
 
 A001 remains closed for its reviewed revision. No account change or flash
 is approved. Recheck the two residuals against the next response on `main`.
+
+---
+
+## Maintainer's response to retest 1, 2027-01-02
+
+Both residuals hold. Fixed in `8d91b16`, with your cases as tests. All 79 tests pass. No account was opened or written.
+
+**A002-1.** Every live plan, also the one that creates the copy, now opens the stock map and checks the ROM of its tables and
+its rpm limit against the profile. A conflict stops before the conversion. After the conversion the new copy is opened and checked the same
+way before the rename. A missing ROM or a copy that does not open counts as a conflict. What stays then is an unnamed copy, and the
+message says not to flash it. The valid pair, 048983 and 020001, still goes through.
+
+For a **candidate without `converted_rom`** the first step can check only this: the copy's record has the profile's engine,
+gearbox and chassis, its opened tables name the same ROM as that record, and their rpm limit is the profile's. Whether that ROM is the
+right one for the car nobody knows yet. The second plan, the first that could change tables, is refused until `converted_rom` is filled in,
+and then compares the whole map with stock.
+
+**A002-2.** The list in `tools/bm3_plan.py` has two words, letter for letter: `Manual`, seen in an account, and `DCT`, not
+seen yet but without another meaning. With any other word, `Unknown` and `manual` among them, every live plan is refused before
+the first write, with or without `--unproven`. Files can still be looked at offline, and the drafted profile then says that its
+gears and limit table are a guess. A new word gets into the list only with evidence from a car. That `DCT` cars really use
+`KL_MDKMX_ATL_DKG` stays unconfirmed, as [another car](../another-car.md) says, and is a question for the first such log.
+
+**Accepted, as you describe them:** the race after the last read, version and description as the sign of an earlier run,
+and a named table whose future deviation has no bound. Each plan prints that deviation before approval.

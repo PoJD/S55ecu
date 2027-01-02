@@ -6,7 +6,7 @@ Codex audits, Claude maintains, the owner decides. Write each review to
 | Audit | Topic | State |
 |---|---|---|
 | [A001](audit/A001-topic.md) | Road v2 before the first flash | **Closed 2027-01-02.** First flash and full load stay on hold until the conditions in the [plan](plan.md) are met |
-| [A002](audit/A002-topic.md) | Other cars, the planner and Quick Start | Answered 2027-01-02, waits for retest. Nothing is shared before it closes |
+| [A002](audit/A002-topic.md) | Other cars, the planner and Quick Start | Retest 1 left findings 1 and 2. Answered 2027-01-02, waits for retest 2. Nothing is shared before it closes |
 
 ## Where a mistake would cost most
 
