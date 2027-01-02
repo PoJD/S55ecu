@@ -38,14 +38,8 @@ If the link is refused, request a new one. Do not send a password.
    others must be unchanged. BM3 itself stamps the save and fills in defaults for slots 2 to
    4, which is allowed if they equal slot 1.
 5. **Flash.** The owner checks the map's settings in the app and flashes, offline.
-   Keep the current tune in the account as the way back. Before the flash:
-   - **Lock the AK Motion display.** Otherwise it blocks the CAN bus and the flash, by the
-     owner's experience with this car.
-   - Charge the battery fully. No flash while the car warns of a discharged battery. PTF's
-     flash troubleshooting page asks for a 20 to 50 A charger. The owner's gives 5 A.
-   - Connect a battery charger. Lights and climate control off, driver's belt buckled in.
-     Leave the doors alone until it ends. These are BM3's own instructions.
-   Afterwards, *Reset All* adaptations, as the BM3 manual advises after a new tune.
+   Keep the current tune in the account as the way back. The steps are in the
+   [plan](plan.md), part 1.
 
 Each map version has its entry in [CHANGELOG.md](../CHANGELOG.md). `plan` shows it and `apply`
 writes it with the map: the section becomes the description the app shows in the map list, the
@@ -58,8 +52,7 @@ state before the save.
 
 ## Record a drive
 
-Before the first flash, one calm log on the old map: second and third gear, 40 to 60 km/h,
-lifting and gently pressing the pedal. The same after the flash compares the jerk, S03.
+The drives and their order are in the [plan](plan.md).
 
 The channel choice is stored in the account. `tools/bm3.py channels logging/road.toml` shows
 what would be selected, and saves it with `--approve PLAN_ID` after the owner's yes.
@@ -85,16 +78,3 @@ The account already had these RAM channels on, but no log so far has them:
 
 Record every drive, not only pulls. The app keeps logs in the account, where Claude reads
 them during a session. Note the slot, drive mode, fuel, and the time of anything odd.
-
-### Order of a test
-
-1. Warm oil. Ten minutes of ordinary driving in each slot. Claude reads the log.
-2. Two pulls in third, 2,500 to 7,000 rpm, in one slot. Claude reads the log.
-3. Three pulls in a row in third, then **long pulls in fourth**, about ten seconds. The old
-   logs show most ignition drops there, which short pulls miss. Fourth at 7,000 rpm is far
-   above any road limit, so this belongs on a dyno, a track or an open autobahn.
-4. The next slot, in the same place and temperature.
-
-Lift at once for a warning light, misfire, rattle, or smoke. Do not go on to longer pulls if
-a cylinder keeps being corrected at the same engine speed, if the correction grows from pull
-to pull, if fuel pressure falls away from its target, or if the knock flag is set.

@@ -9,7 +9,7 @@ review to `docs/audit/A001-topic.md` and up.
    read nor the one armed write? Can anything lead to a flash, export, transfer or delete?
 2. **The planner**, `tools/bm3_plan.py`. Can a value above 550 Nm or 350 kW, a wrong slot, a
    tuner's map or an axis change get into a plan? Does verification catch every difference?
-3. **Road v2** and its reasoning in the [plan](plan.md). Is a torque limit the right control?
+3. **Road v2** and its reasoning in the [design](design.md). Is a torque limit the right control?
    Is a stock base sound with this hardware? Is raising only
    the shared 6MT limit enough? Does the shared Sport pedal agree with torque monitoring?
 4. **Privacy.** Anything in the tree or history that identifies the owner, the car or the
@@ -19,7 +19,7 @@ Maps, logs and correspondence are private. Treat the [baseline](baseline.md) fig
 maintainer's readings. The owner can show an original if a finding depends on it.
 
 The write requests are modelled on the web app's code and a synthetic server in
-`tests/fake_bm3.py`. They have not run against BM3.
+`tests/fake_bm3.py`. They created and filled Road v2 on the real account on 2027-01-02.
 
 ## Method
 
